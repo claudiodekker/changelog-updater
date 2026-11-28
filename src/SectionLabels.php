@@ -57,8 +57,9 @@ class SectionLabels
     public static function parse(string $map): static
     {
         $sections = [];
+        $lines = preg_split('/\R/', trim($map));
 
-        foreach (preg_split('/\R/', trim($map)) as $line) {
+        foreach ($lines as $line) {
             if (trim($line) === '') {
                 continue;
             }
@@ -67,7 +68,10 @@ class SectionLabels
                 throw new InvalidArgumentException('Label mapping ['.trim($line).'] is not of the form [label: Section].');
             }
 
-            $sections[trim(Str::beforeLast($line, ':'))] = trim(Str::afterLast($line, ':'));
+            $label = trim(Str::beforeLast($line, ':'));
+            $section = trim(Str::afterLast($line, ':'));
+
+            $sections[$label] = $section;
         }
 
         return new static($sections);

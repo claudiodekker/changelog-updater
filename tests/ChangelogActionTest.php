@@ -234,7 +234,15 @@ class ChangelogActionTest extends TestCase
             $env['INPUT_'.$name] = $value;
         }
 
-        $process = proc_open([PHP_BINARY, __DIR__.'/../changelog.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+        $output = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+
+        $process = proc_open(
+            [PHP_BINARY, __DIR__.'/../changelog.php'],
+            $output,
+            $pipes,
+            null,
+            $env,
+        );
 
         stream_get_contents($pipes[1]);
         stream_get_contents($pipes[2]);

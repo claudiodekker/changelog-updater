@@ -86,7 +86,9 @@ function cutRelease(Changelog $changelog, array $release): void
 
     $link = input('RELEASE_LINK') ?? $release['html_url'];
 
-    $changelog->cutRelease("[$version]($link) - ".gmdate('Y-m-d'));
+    $date = gmdate('Y-m-d');
+
+    $changelog->cutRelease("[$version]($link) - $date");
 }
 
 /**
@@ -104,7 +106,9 @@ function sectionForLabels(array $labels): ?string
         finish($exception->getMessage(), 1);
     }
 
-    return $sectionLabels->sectionFor(array_column($labels, 'name'));
+    $labelNames = array_column($labels, 'name');
+
+    return $sectionLabels->sectionFor($labelNames);
 }
 
 $file = input('FILE') ?? './CHANGELOG.md';
@@ -114,8 +118,11 @@ if (! file_exists($file)) {
 }
 
 $eventPath = getenv('GITHUB_EVENT_PATH');
-$event = $eventPath ? json_decode(file_get_contents($eventPath), true, flags: JSON_THROW_ON_ERROR) : [];
-$changelog = ChangelogParser::parse(file_get_contents($file));
+$eventJson = $eventPath ? file_get_contents($eventPath) : '{}';
+$event = json_decode($eventJson, true, flags: JSON_THROW_ON_ERROR);
+
+$contents = file_get_contents($file);
+$changelog = ChangelogParser::parse($contents);
 
 if (isset($event['release'])) {
     cutRelease($changelog, $event['release']);
