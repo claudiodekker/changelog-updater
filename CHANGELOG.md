@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Take the changelog section from Conventional Commits titles, and write only Keep a Changelog sections ([#17](https://github.com/claudiodekker/changelog-updater/pull/17))
+
 ### Fixed
 
 - fix(docker): publish images only for version tags ([#15](https://github.com/claudiodekker/changelog-updater/pull/15))
@@ -20,13 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Take the section, text and link of an entry from the merged pull request, so a workflow needs a single step ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
 - Mark the unreleased changes as released when a release is published ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
 
-### Fixed
-
-- Fix the Docker image build on PHP 8.5 ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
-
 ### Changed
 
 - The action now commits and pushes the changelog itself. Remove your own commit step, or set `commit: false` to keep it ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
+
+### Fixed
+
+- Fix the Docker image build on PHP 8.5 ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
 
 
 ## [v1.3.0](https://github.com/claudiodekker/changelog-updater/compare/v1.2.0...v1.3.0) - 2026-11-28
@@ -66,11 +70,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Everything!
 - Add Docker Image publisher ([#2](https://github.com/claudiodekker/changelog-updater/pull/2))
 
-### Optimized
-
-- Use pre-built Docker image in Action ([#3](https://github.com/claudiodekker/changelog-updater/pull/3))
-
 ### Fixed
 
 - Fix crash when there are no parseable releases ([#1](https://github.com/claudiodekker/changelog-updater/pull/1))
 - Action: Fix bug causing Docker image not to be used ([#4](https://github.com/claudiodekker/changelog-updater/pull/4))
+
+### Optimized
+
+- Use pre-built Docker image in Action ([#3](https://github.com/claudiodekker/changelog-updater/pull/3))
