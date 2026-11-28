@@ -171,6 +171,9 @@ class Changelog implements Stringable
         return $latest->hasVersionPrefix() ? "v$version" : $version;
     }
 
+    /**
+     * Get the changelog as Markdown, with two blank lines between its releases.
+     */
     public function __toString()
     {
         $built = '# '.$this->title."\n\n";
@@ -183,8 +186,8 @@ class Changelog implements Stringable
 
         if (! $this->releases->isEmpty()) {
             $built .= $this->releases
-                ->map(fn (Release $release) => (string) $release)
-                ->implode("\n");
+                ->map(fn (Release $release) => rtrim($release, "\n"))
+                ->implode("\n\n\n");
         }
 
         $built = rtrim($built, "\n")."\n";
