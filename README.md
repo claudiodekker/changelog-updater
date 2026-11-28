@@ -50,7 +50,7 @@ When you then publish the `v1.4.0` release, the action moves those changes under
 - Add dark mode ([#42](https://github.com/acme/app/pull/42))
 ```
 
-A pull request that is closed without being merged, or that has no label for a changelog section, leaves the changelog as it is.
+A pull request that is closed without being merged, or whose labels and title name no changelog section, leaves the changelog as it is. So does a pull request with the `skip-changelog` label, whatever its other labels and title.
 
 ### Labels
 
@@ -76,6 +76,46 @@ To use your own labels, give the action a map, one `label: Section` pair per lin
             type/feature: Added
             type/bug: Fixed
 ```
+
+### Conventional Commits titles
+
+A pull request without a label for a section can still be placed by its title, when the title has the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form `type(scope)!: description`. The type decides the section:
+
+| Section     | Types                                           |
+|-------------|-------------------------------------------------|
+| Added       | `feat`                                          |
+| Fixed       | `fix`                                           |
+| Optimized   | `perf`, `refactor`                              |
+| Reverted    | `revert`                                        |
+| No entry    | `build`, `chore`, `ci`, `docs`, `style`, `test` |
+
+A label that maps to a section wins over the title. The scope and a `!` do not change the section. The entry's text is the description without the prefix, starting with a capital letter, so a pull request titled `fix(docker): publish images only for version tags` is added as:
+
+```markdown
+### Fixed
+
+- Publish images only for version tags ([#15](https://github.com/acme/app/pull/15))
+```
+
+The prefix is removed from the entry whether a label or the title decided its section. A title that is not in this form, or has another type, leaves the section to the labels.
+
+### Requiring a changelog entry
+
+Add the `pull_request` trigger to the same workflow, and the action also runs while a pull request is open:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, edited, labeled, unlabeled, reopened, synchronize]
+  pull_request_target:
+    types: [closed]
+  release:
+    types: [published]
+```
+
+On an open pull request the action changes and commits nothing. It passes when a label maps to a section, using your own `labels` map when you give one, when the title has one of the types above, including those that get no entry, or when the pull request has the `skip-changelog` label. Otherwise it fails, and its message names the labels and title types it accepts. It runs again whenever the labels or the title change, so a title edited back out of the Conventional Commits form fails it again.
+
+To block merging until it passes, open your repository's Settings, then Branches, add or edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job from the list. The job shows up there once it has run on a pull request.
 
 ### Inputs
 
