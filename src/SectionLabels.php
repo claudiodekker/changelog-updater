@@ -38,13 +38,13 @@ class SectionLabels
             'enhancement' => 'Added',
             'feature' => 'Added',
             'fix' => 'Fixed',
-            'improvement' => 'Optimized',
-            'optimization' => 'Optimized',
+            'improvement' => 'Changed',
+            'optimization' => 'Changed',
             'patch' => 'Fixed',
-            'performance' => 'Optimized',
-            'refactor' => 'Optimized',
+            'performance' => 'Changed',
+            'refactor' => 'Changed',
             'removal' => 'Removed',
-            'revert' => 'Reverted',
+            'revert' => 'Changed',
             'security' => 'Security',
         ]);
     }

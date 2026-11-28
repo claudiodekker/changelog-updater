@@ -54,18 +54,16 @@ A pull request that is closed without being merged, or whose labels and title na
 
 ### Labels
 
-The first label on the pull request that maps to a section decides where its entry goes:
+The first label on the pull request that maps to a section decides where its entry goes. Each section is one of the six that [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) defines:
 
-| Section    | Labels                                                    |
-|------------|-----------------------------------------------------------|
-| Added      | `enhancement`, `feature`                                  |
-| Changed    | `change`                                                  |
-| Deprecated | `deprecation`, `deprecated`                               |
-| Fixed      | `bug`, `bugfix`, `fix`, `patch`                           |
-| Optimized  | `improvement`, `optimization`, `performance`, `refactor`  |
-| Removed    | `removal`                                                 |
-| Reverted   | `revert`                                                  |
-| Security   | `security`                                                |
+| Section    | Labels                                                                       |
+|------------|------------------------------------------------------------------------------|
+| Added      | `enhancement`, `feature`                                                     |
+| Changed    | `change`, `improvement`, `optimization`, `performance`, `refactor`, `revert` |
+| Deprecated | `deprecation`, `deprecated`                                                  |
+| Fixed      | `bug`, `bugfix`, `fix`, `patch`                                              |
+| Removed    | `removal`                                                                    |
+| Security   | `security`                                                                   |
 
 To use your own labels, give the action a map, one `label: Section` pair per line. It replaces the map above:
 
@@ -84,9 +82,8 @@ A pull request without a label for a section can still be placed by its title, w
 | Section     | Types                                           |
 |-------------|-------------------------------------------------|
 | Added       | `feat`                                          |
+| Changed     | `perf`, `refactor`, `revert`                    |
 | Fixed       | `fix`                                           |
-| Optimized   | `perf`, `refactor`                              |
-| Reverted    | `revert`                                        |
 | No entry    | `build`, `chore`, `ci`, `docs`, `style`, `test` |
 
 A label that maps to a section wins over the title. The scope and a `!` do not change the section. The entry's text is the description without the prefix, starting with a capital letter, so a pull request titled `fix(docker): publish images only for version tags` is added as:

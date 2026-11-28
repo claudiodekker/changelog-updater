@@ -11,9 +11,9 @@ class ConventionalTitleTest extends TestCase
     {
         $this->assertSame('Added', ConventionalTitle::parse('feat: add a thing')->section());
         $this->assertSame('Fixed', ConventionalTitle::parse('fix: repair a thing')->section());
-        $this->assertSame('Optimized', ConventionalTitle::parse('perf: speed up a thing')->section());
-        $this->assertSame('Optimized', ConventionalTitle::parse('refactor: tidy a thing')->section());
-        $this->assertSame('Reverted', ConventionalTitle::parse('revert: undo a thing')->section());
+        $this->assertSame('Changed', ConventionalTitle::parse('perf: speed up a thing')->section());
+        $this->assertSame('Changed', ConventionalTitle::parse('refactor: tidy a thing')->section());
+        $this->assertSame('Changed', ConventionalTitle::parse('revert: undo a thing')->section());
     }
 
     /** @test */

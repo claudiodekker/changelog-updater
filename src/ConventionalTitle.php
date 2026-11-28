@@ -18,9 +18,9 @@ class ConventionalTitle
         'docs' => null,
         'feat' => 'Added',
         'fix' => 'Fixed',
-        'perf' => 'Optimized',
-        'refactor' => 'Optimized',
-        'revert' => 'Reverted',
+        'perf' => 'Changed',
+        'refactor' => 'Changed',
+        'revert' => 'Changed',
         'style' => null,
         'test' => null,
     ];

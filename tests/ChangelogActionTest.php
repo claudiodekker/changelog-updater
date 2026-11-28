@@ -135,6 +135,34 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_adds_performance_refactor_and_revert_changes_under_changed(): void
+    {
+        foreach (['perf: speed up the parser', 'refactor: split the parser', 'revert: undo the parser split'] as $title) {
+            $this->runAction($this->mergedPullRequest([], $title));
+        }
+
+        foreach (['improvement', 'optimization', 'performance', 'refactor', 'revert'] as $label) {
+            $this->runAction($this->mergedPullRequest([$label], "Apply the $label"));
+        }
+
+        $this->assertStringContainsString(
+            "### Added\n\n".
+            "- Existing entry\n\n".
+            "### Changed\n\n".
+            "- Speed up the parser ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Split the parser ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Undo the parser split ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the improvement ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the optimization ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the performance ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the refactor ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the revert ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## v1.2.0",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
     public function it_leaves_the_changelog_alone_when_the_title_type_gets_no_entry(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'docs: fix a typo'));
