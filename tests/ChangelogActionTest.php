@@ -78,15 +78,49 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
-    public function it_fails_and_leaves_the_changelog_alone_when_a_section_heading_has_no_entries(): void
+    public function it_adds_the_entry_under_its_empty_section_heading_and_keeps_the_other_empty_headings(): void
     {
-        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n## v1.0.0 - 2025-01-01\n\n### Added\n\n- Old\n";
-        file_put_contents($this->changelog, $changelog);
+        file_put_contents($this->changelog, "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n\n## v1.0.0 - 2025-01-01\n\n### Added\n\n- Old\n");
 
-        $exitCode = $this->runAction($this->mergedPullRequest(['bug']));
+        $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']));
 
-        $this->assertSame(255, $exitCode);
-        $this->assertSame($changelog, file_get_contents($this->changelog));
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n\n".
+            "### Fixed\n\n\n".
+            "## v1.0.0 - 2025-01-01\n\n".
+            "### Added\n\n".
+            "- Old\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_writes_the_default_title_and_description_above_a_changelog_without_a_title(): void
+    {
+        file_put_contents($this->changelog, "## [Unreleased]\n\n### Added\n\n- Existing entry\n\n\n## [1.0.0] - 2025-01-01\n\n### Fixed\n\n- Old fix\n");
+
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'fix: crash on launch'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## [Unreleased]\n\n".
+            "### Added\n\n".
+            "- Existing entry\n\n".
+            "### Fixed\n\n".
+            "- Crash on launch ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## [1.0.0] - 2025-01-01\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            file_get_contents($this->changelog),
+        );
     }
 
     /** @test */

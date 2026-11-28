@@ -33,20 +33,30 @@ class Release implements Stringable
         return $this;
     }
 
+    /**
+     * Add the section to the release, or its entries to the release's section of the same title in any case.
+     */
     public function addSection(Section $section): self
     {
-        // if the section already exists, append the entries to it
-        if ($this->sections->has($section->title)) {
-            $existingSection = $this->sections->get($section->title);
+        if ($existingSection = $this->findSection($section->title)) {
             $existingSection->appendSection($section);
 
             return $this;
         }
-        else {
-            $this->sections->put($section->title, $section);
-        }
+
+        $this->sections->put($section->title, $section);
 
         return $this;
+    }
+
+    /**
+     * Find the release's section whose title matches the given title in any case.
+     */
+    protected function findSection(string $title): ?Section
+    {
+        $title = Str::lower($title);
+
+        return $this->sections->first(fn (Section $section) => Str::lower($section->title) === $title);
     }
 
     /**
@@ -80,15 +90,20 @@ class Release implements Stringable
         return Str::isMatch('/^\[[^\]]*\]\(/', $this->title);
     }
 
+    /**
+     * Get the release's section whose title matches the given title in any case, added under the title in title case when there is none.
+     */
     public function section(string $search): Section
     {
-        $normalized = Str::title($search);
-
-        if (! $this->sections->has($normalized)) {
-            $this->addSection(Section::make($normalized));
+        if ($section = $this->findSection($search)) {
+            return $section;
         }
 
-        return $this->sections->get($normalized);
+        $section = Section::make(Str::title($search));
+
+        $this->addSection($section);
+
+        return $section;
     }
 
     public function __toString()

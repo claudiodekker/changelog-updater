@@ -50,13 +50,17 @@ class Section implements Stringable
         return $this;
     }
 
+    /**
+     * Get the section as Markdown, which is its heading alone when it holds no entries.
+     */
     public function __toString()
     {
+        $title = $this->title;
+
         if (empty($this->entries)) {
-            return '';
+            return "### $title\n";
         }
 
-        $title = $this->title;
         $entries = implode("\n", $this->entries);
 
         return "### $title\n\n$entries\n";

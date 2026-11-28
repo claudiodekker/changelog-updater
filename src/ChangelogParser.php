@@ -12,13 +12,21 @@ use RuntimeException;
 
 class ChangelogParser
 {
+    /**
+     * The changelog's lines that are left to parse.
+     *
+     * @var list<string>
+     */
     protected array $lines;
 
     /**
-     * Create a parser for the given changelog contents, which hold no lines when they are blank.
+     * Create a parser for the given changelog contents, from their first line that is not blank and without a byte order mark.
      */
     public function __construct(string $content)
     {
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        $content = preg_replace('/^\s*\n/', '', $content);
+
         $this->lines = trim($content) === '' ? [] : explode("\n", $content);
     }
 
@@ -27,25 +35,33 @@ class ChangelogParser
         return (new static($contents))->process();
     }
 
+    /**
+     * Take the next chunk of lines, up to a line that starts with the given prefix, off the buffer.
+     *
+     * The chunk starts at its first line that is not blank, and is empty when only blank lines remain.
+     */
     protected function extract(array &$buffer, string $until): array
     {
         $startOffset = null;
+        $endOffset = count($buffer);
 
         foreach ($buffer as $key => $line) {
-            if ($startOffset === null && empty(trim($line))) {
+            if ($startOffset === null && trim($line) === '') {
                 continue;
             }
 
-            if ($startOffset === null) {
-                $startOffset = max(0, $key - 1);
-            }
+            $startOffset ??= $key;
 
             if ($key > 0 && Str::startsWith($line, $until)) {
-                return array_splice($buffer, $startOffset, $key);
+                $endOffset = $key;
+
+                break;
             }
         }
 
-        return array_splice($buffer, $startOffset ?? 0);
+        $lines = array_splice($buffer, 0, $endOffset);
+
+        return array_slice($lines, $startOffset ?? $endOffset);
     }
 
     public function process(): Changelog
@@ -95,16 +111,43 @@ class ChangelogParser
         return LinkReferences::make($references);
     }
 
+    /**
+     * Take the title and description off the lines before the changelog's first release.
+     *
+     * The title is null when those lines open without one, and both are null when there are no such lines.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
     protected function parseChangelogHeader(): array
     {
-        if (! $chunk = $this->extract($this->lines, '## ')) {
+        if ($this->lines === [] || Str::startsWith($this->lines[0], '## ')) {
             return [null, null];
         }
 
-        $title = Str::after(array_shift($chunk), '# ');
+        $chunk = $this->extract($this->lines, '## ');
+
+        $title = $this->parseTitle($chunk);
         $description = $this->toParagraph($chunk);
 
         return [$title, $description];
+    }
+
+    /**
+     * Take the title, written as "# Title" or underlined with equals signs, off the start of the header's lines.
+     */
+    protected function parseTitle(array &$header): ?string
+    {
+        if (Str::startsWith($header[0], '# ')) {
+            return Str::after(array_shift($header), '# ');
+        }
+
+        if (preg_match('/^ {0,3}=+[ \t]*$/', $header[1] ?? '')) {
+            [$title] = array_splice($header, 0, 2);
+
+            return trim($title);
+        }
+
+        return null;
     }
 
     protected function parseRelease(): ?Release
