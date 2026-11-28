@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- Compare a release with the previous version tag, not the major tag ([#34](https://github.com/claudiodekker/changelog-updater/pull/34))
+
 
 ## [v2.1.0](https://github.com/claudiodekker/changelog-updater/compare/v2.0.0...v2.1.0) - 2026-11-28
 
