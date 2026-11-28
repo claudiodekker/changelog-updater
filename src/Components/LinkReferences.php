@@ -45,6 +45,14 @@ class LinkReferences implements Stringable
     }
 
     /**
+     * Determine if there is an unreleased reference.
+     */
+    public function hasUnreleased(): bool
+    {
+        return $this->unreleasedLabel() !== null;
+    }
+
+    /**
      * Add the reference of a released version, and move the unreleased comparison on to the version's tag.
      *
      * The reference compares the previous tag with the new one when the unreleased reference holds such a

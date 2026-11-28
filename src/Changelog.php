@@ -122,12 +122,12 @@ class Changelog implements Stringable
     /**
      * Release the unreleased changes as the version of the given tag, dated on the given day.
      *
-     * In a changelog that ends in link references, the heading links to the version through a new reference.
-     * Otherwise, it links to the release page inline.
+     * In a changelog that links its versions through link references, the heading links to the version through
+     * a new reference. Otherwise, it links to the release page inline.
      */
     public function cutVersion(string $tag, string $releaseLink, string $date): self
     {
-        if ($this->linkReferences->isEmpty()) {
+        if (! $this->linksVersionsThroughReferences()) {
             return $this->cutRelease("[$tag]($releaseLink) - $date");
         }
 
@@ -136,6 +136,22 @@ class Changelog implements Stringable
         $this->linkReferences->addRelease(label: $label, tag: $tag, releaseLink: $releaseLink);
 
         return $this->cutRelease("[$label] - $date");
+    }
+
+    /**
+     * Determine if the changelog links its version headings through link references.
+     *
+     * Before the first release, only an unreleased reference shows this.
+     */
+    protected function linksVersionsThroughReferences(): bool
+    {
+        $latest = $this->releases->first();
+
+        if (! $latest) {
+            return $this->linkReferences->hasUnreleased();
+        }
+
+        return ! $latest->hasInlineLink() && ! $this->linkReferences->isEmpty();
     }
 
     /**

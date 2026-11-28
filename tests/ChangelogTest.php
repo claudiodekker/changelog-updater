@@ -350,6 +350,53 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_links_the_version_heading_inline_when_the_latest_heading_links_inline_and_other_references_end_the_changelog(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [v1.1.0](https://github.com/acme/app/releases/tag/v1.1.0) - 2025-08-12\n\n### Fixed\n\n- Old fix by [@bob]\n\n[@bob]: https://github.com/bob\n");
+
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v1.2.0](https://github.com/acme/app/releases/tag/v1.2.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [v1.1.0](https://github.com/acme/app/releases/tag/v1.1.0) - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix by [@bob]\n\n".
+            "[@bob]: https://github.com/bob\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_first_version_heading_inline_when_no_unreleased_reference_ends_the_changelog(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- First entry by [@bob]\n\n[@bob]: https://github.com/bob\n");
+
+        $changelog->cutVersion(
+            tag: 'v0.1.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v0.1.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v0.1.0](https://github.com/acme/app/releases/tag/v0.1.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- First entry by [@bob]\n\n".
+            "[@bob]: https://github.com/bob\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_determines_if_it_holds_a_release_whose_heading_links_through_a_reference(): void
     {
         $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));

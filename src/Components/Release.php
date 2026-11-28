@@ -72,6 +72,14 @@ class Release implements Stringable
         return $title->startsWith('v');
     }
 
+    /**
+     * Determine if the release's title links its version inline.
+     */
+    public function hasInlineLink(): bool
+    {
+        return Str::isMatch('/^\[[^\]]*\]\(/', $this->title);
+    }
+
     public function section(string $search): Section
     {
         $normalized = Str::title($search);
