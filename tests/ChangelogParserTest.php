@@ -101,6 +101,20 @@ class ChangelogParserTest extends TestCase
     }
 
     /** @test */
+    public function it_reads_a_changelog_that_starts_with_a_byte_order_mark(): void
+    {
+        $changelog = ChangelogParser::parse("\u{FEFF}# Release notes\n\n## Unreleased\n\n### Added\n\n- New entry\n");
+
+        $this->assertSame(
+            "# Release notes\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- New entry\n",
+            (string) $changelog,
+        );
+    }
+
+    /** @test */
     public function it_reads_a_release_description_after_several_blank_lines(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.0.0 - 2025-01-01\n\n\n\nThe first release.\n\n### Added\n\n- First entry\n");
