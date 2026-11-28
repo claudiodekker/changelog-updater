@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- fix(docker): publish images only for version tags ([#15](https://github.com/claudiodekker/changelog-updater/pull/15))
+
 
 ## [v2.0.0](https://github.com/claudiodekker/changelog-updater/compare/v1.3.0...v2.0.0) - 2026-11-28
 
