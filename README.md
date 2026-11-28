@@ -136,7 +136,7 @@ The heading is committed after the release is published, so the tagged commit it
 
 ## Requiring a changelog entry
 
-To check pull requests while they are open, add the `pull_request` trigger:
+To also check pull requests while they are open, add the `pull_request` trigger:
 
 ```yaml
 on:
@@ -148,92 +148,22 @@ on:
     types: [published]
 ```
 
-An open pull request passes when a label or its title's type is in the table, `No entry` included, and fails otherwise, naming what it accepts. Nothing is written.
+A pull request passes when a label or its title's type is in the table above, and fails otherwise.
 
-### Making the check required, or protecting your branch
+A ruleset that requires this check, or a branch that takes no direct pushes, also rejects the changelog commit the action pushes after a merge. Either:
 
-A ruleset that requires the check, or a branch that takes no direct pushes, also rejects the changelog commit the action pushes after a merge. There are two ways around that.
+- **Push with a deploy key:** use [`examples/required-check.yml`](examples/required-check.yml) as your workflow, and follow the three setup steps at its top.
+- **Open a pull request instead:** set `commit: false` and add a pull request step, with `pull-requests: write` and "Allow GitHub Actions to create and approve pull requests" turned on. Pull requests opened by a workflow get no checks, so this one needs a bypass to merge.
 
-**Open a pull request instead.** Set `commit: false` and open one with the change. The job needs `pull-requests: write`, and "Allow GitHub Actions to create and approve pull requests" in the repository's Actions settings. GitHub runs no checks on a pull request opened this way, so a required check has to be bypassed to merge it.
-
-```yaml
-      - uses: claudiodekker/changelog-updater@v2
-        with:
-          commit: false
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: changelog
-          title: "chore: update changelog"
-```
-
-**Push with a deploy key.** The changelog then lands on its own, and the ruleset keeps applying to everyone else.
-
-1. Run `ssh-keygen -t ed25519 -N '' -f changelog-key`. Add `changelog-key.pub` under Settings → Deploy keys with write access, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`, and delete both files.
-2. Replace the workflow from Setup with the one below.
-3. Require the `changelog` check in a ruleset for your default branch, under Settings → Rules → Rulesets, and add deploy keys to its bypass list. That covers every write deploy key, so keep this one the only one. A classic branch protection rule cannot let a deploy key through.
-
-```yaml
-name: Changelog
-
-on:
-  pull_request:
-    types: [opened, edited, labeled, unlabeled, reopened, synchronize]
-  pull_request_target:
-    types: [closed]
-  release:
-    types: [published]
-
-jobs:
-  changelog:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      commit: ${{ steps.commit.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-      - uses: claudiodekker/changelog-updater@v2
-        with:
-          commit: false
-      - id: commit
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: changelog
-          path: CHANGELOG.md
-
-  push:
-    needs: changelog
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: changelog
-          path: ${{ runner.temp }}/changelog
-      - env:
-          COMMIT: ${{ needs.changelog.outputs.commit }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$COMMIT"
-          cp "$RUNNER_TEMP/changelog/CHANGELOG.md" CHANGELOG.md
-          git diff --quiet -- CHANGELOG.md && exit 0
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Update changelog' -- CHANGELOG.md
-          git push origin HEAD:${{ github.event.repository.default_branch }}
-```
-
-The key stays in the `push` job, which takes only `CHANGELOG.md` from the first. If others have write access, put the secret in an environment limited to your default branch and release tags, and give the `push` job `environment:` with its name.
+  ```yaml
+        - uses: claudiodekker/changelog-updater@v2
+          with:
+            commit: false
+        - uses: peter-evans/create-pull-request@v7
+          with:
+            branch: changelog
+            title: "chore: update changelog"
+  ```
 
 ## Configuration
 
