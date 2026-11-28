@@ -1,5 +1,5 @@
-name: 'Add Changelog Entry'
-description: 'Auto-format & add entries to your Changelog file'
+name: 'Changelog Updater'
+description: 'Keep your Changelog file up to date as pull requests merge and releases are published'
 
 author: Claudio Dekker <claudio@ubient.net>
 
@@ -9,29 +9,64 @@ inputs:
     default: './CHANGELOG.md'
     description: 'The changelog file'
   section:
-    required: true
-    description: 'The changelog section to add the entry to'
+    required: false
+    description: 'The changelog section to add the entry to. Defaults to the section of the pull request''s first mapped label'
   entry-text:
-    required: true
-    description: 'The entry to add to the changelog section'
+    required: false
+    description: 'The entry to add. Defaults to the pull request''s title'
   entry-link:
     required: false
-    description: 'The link to add to the entry'
+    description: 'The link to add to the entry. Defaults to the pull request''s URL'
   entry-position:
     required: false
     default: 'bottom'
     description: 'Where to add the entry in its section: top or bottom'
+  labels:
+    required: false
+    description: 'A map of pull request labels to changelog sections, one "label: Section" pair per line, replacing the default map'
+  release-link:
+    required: false
+    description: 'The link to add to a release heading. Defaults to the release''s URL'
+  commit:
+    required: false
+    default: 'true'
+    description: 'Whether to commit and push the updated changelog'
 
 branding:
   icon: 'align-right'
   color: 'gray-dark'
 
 runs:
-  using: 'docker'
-  image: 'docker://ghcr.io/claudiodekker/changelog-updater:latest'
-  args:
-    - ${{ inputs.file }}
-    - ${{ inputs.section }}
-    - ${{ inputs.entry-text }}
-    - ${{ inputs.entry-link }}
-    - ${{ inputs.entry-position }}
+  using: 'composite'
+  steps:
+    - name: Update the changelog
+      uses: docker://ghcr.io/claudiodekker/changelog-updater:v2
+      with:
+        entrypoint: php
+        args: /app/changelog.php
+      env:
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_SECTION: ${{ inputs.section }}
+        INPUT_ENTRY_TEXT: ${{ inputs.entry-text }}
+        INPUT_ENTRY_LINK: ${{ inputs.entry-link }}
+        INPUT_ENTRY_POSITION: ${{ inputs.entry-position }}
+        INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_RELEASE_LINK: ${{ inputs.release-link }}
+
+    - name: Commit the changelog
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        CHANGELOG_FILE: ${{ inputs.file }}
+        COMMIT_MESSAGE: "${{ github.event.release && format('Update changelog for {0}', github.event.release.tag_name) || github.event.pull_request && format('Update changelog with changes from PR #{0}', github.event.pull_request.number) || 'Update changelog' }}"
+      run: |
+        if git diff --quiet -- "$CHANGELOG_FILE"; then
+          echo "The changelog has no changes to commit."
+          exit 0
+        fi
+
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add -- "$CHANGELOG_FILE"
+        git commit -m "$COMMIT_MESSAGE"
+        git push origin HEAD
