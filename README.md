@@ -124,7 +124,7 @@ into this:
 [1.3.0]: https://github.com/acme/app/compare/v1.2.0...v1.3.0
 ```
 
-Without such an `[unreleased]` reference, the new reference links to the release's page.
+Without such an `[unreleased]` reference, the new reference links to the release's page. An `[unreleased]` reference that compares nothing yet, such as `[unreleased]: https://github.com/acme/app/commits/HEAD` before the first release, starts comparing the new tag with `HEAD` when the release link is the release's page, so the next release gets a comparison.
 
 A changelog whose latest heading links inline keeps getting inline links, even when other references, such as `[@bob]: https://github.com/bob`, end the file. Those stay as they are. Before the first release, only an `[unreleased]` reference makes the heading link through a reference.
 
