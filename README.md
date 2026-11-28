@@ -37,7 +37,7 @@ When a pull request titled `feat: add dark mode` is merged, the action adds it u
 - Add dark mode ([#42](https://github.com/acme/app/pull/42))
 ```
 
-When you then publish the `v1.4.0` release, those entries move under a heading for it, dated the day the action ran:
+When you then publish the `v1.4.0` release, those entries move under a heading for it, dated the day the release was published, in UTC:
 
 ```markdown
 ## Unreleased
@@ -64,7 +64,11 @@ A merged pull request's section comes from its labels or its title. A title in t
 | Security   | `security`                                                                   |                                                 |
 | No entry   | `skip-changelog`                                                             | `build`, `chore`, `ci`, `docs`, `style`, `test` |
 
-The entry's text is the title. When the title starts with one of the types in the table, that prefix is removed and the rest starts with a capital letter, whichever of the two placed it. A pull request that is closed without being merged, or that neither its labels nor its title place, leaves the changelog as it is. Sections are written in the order of the table, and any other section, from your own map or already in the file, comes after them in alphabetical order.
+The entry's text is the title. When the title starts with one of the types in the table, that prefix is removed and the rest starts with a capital letter, whichever of the two placed it. A description whose second letter is already a capital, such as `iOS crash on launch`, keeps its case.
+
+A `!` before the colon, as in `feat!: drop the v1 API`, marks a breaking change. Its entry starts with `**Breaking:** `, as in `- **Breaking:** Drop the v1 API`, and goes in the section of its type, or under Changed for a type in the `No entry` row. A label that maps to a section still decides the section, and the entry is still marked. Only the title is read, so a `BREAKING CHANGE:` footer in the pull request's description does not mark it.
+
+A pull request that is closed without being merged, or that neither its labels nor its title place, leaves the changelog as it is. Sections are written in the order of the table, and any other section, from your own map or already in the file, comes after them in alphabetical order.
 
 To use your own labels, give the action a map of `label: Section` pairs, one per line. It replaces the labels in the table, while the title types and `skip-changelog` keep working:
 
@@ -78,7 +82,7 @@ To use your own labels, give the action a map of `label: Section` pairs, one per
 
 ## Releases
 
-A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A tag that is not a version, such as `nightly`, fails the step.
+A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A release whose version is lower than the highest version among the changelog's headings, such as `v1.2.5` published from a maintenance branch after `v2.0.0`, also leaves it alone, so the entries under "Unreleased" stay for the next release on the default branch. That holds when an earlier backport heads the file too, and headings that are not versions, such as `Nightly`, are left out of the comparison. A tag that is not a version, such as `nightly`, fails the step.
 
 A changelog that links its version headings through link references at the end of the file, as the [Keep a Changelog example](https://keepachangelog.com/en/1.1.0/) does, keeps them. The new heading links through a new reference instead, and the version is written the way the headings before it write theirs, with or without a leading `v`. When `[unreleased]` compares the previous tag with `HEAD`, the new reference compares the previous tag with the new one, and `[unreleased]` moves on to the new tag. Publishing `v1.4.0` turns this:
 

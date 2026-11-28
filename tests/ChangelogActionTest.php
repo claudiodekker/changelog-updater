@@ -182,6 +182,16 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_keeps_the_case_of_a_brand_name_that_starts_the_title_description(): void
+    {
+        $this->runAction($this->mergedPullRequest([], 'fix: iOS crash on launch'));
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'fix: add dark mode'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Fixed\n\n- iOS crash on launch ([#42](https://github.com/acme/app/pull/42))\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_puts_the_label_section_over_the_title_type_and_removes_the_prefix(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat(docker): publish images only for version tags'));
@@ -191,13 +201,33 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
-    public function it_maps_a_breaking_change_title_like_its_type(): void
+    public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_title_type(): void
     {
-        $this->runAction($this->mergedPullRequest([], 'feat!: drop PHP 8.1'));
+        $this->runAction($this->mergedPullRequest([], 'feat!: drop the v1 API'));
         $exitCode = $this->runAction($this->mergedPullRequest([], 'fix(api)!: reject empty names'));
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString("### Added\n\n- Existing entry\n- Drop PHP 8.1 ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- **Breaking:** Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_adds_a_breaking_change_of_a_type_without_an_entry_under_changed(): void
+    {
+        $checkExitCode = $this->runAction($this->openPullRequest([], 'chore!: drop support for Node 14'));
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'chore!: drop support for Node 14'));
+
+        $this->assertSame(0, $checkExitCode);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Changed\n\n- **Breaking:** Drop support for Node 14 ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_label(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat!: drop the v1 API'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Fixed\n\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
     /** @test */
@@ -408,6 +438,31 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_dates_the_release_heading_with_the_utc_day_the_release_was_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0', publishedAt: '2026-03-02T01:30:00+02:00'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-03-01\n", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_dates_the_release_heading_with_the_utc_day_of_the_run_when_the_event_has_no_publish_time(): void
+    {
+        $heading = "\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - ";
+        $dayBefore = gmdate('Y-m-d');
+
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
+        $dayAfter = gmdate('Y-m-d');
+
+        $this->assertSame(0, $exitCode);
+        $this->assertThat(file_get_contents($this->changelog), $this->logicalOr(
+            $this->stringContains($heading.$dayBefore."\n"),
+            $this->stringContains($heading.$dayAfter."\n"),
+        ));
+    }
+
+    /** @test */
     public function it_links_the_release_heading_to_the_given_release_link(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0'), ['RELEASE_LINK' => 'https://github.com/acme/app/compare/v1.2.0...v1.3.0']);
@@ -465,6 +520,29 @@ class ChangelogActionTest extends TestCase
             'two parts, tagged with a v prefix' => ['[1.1]', 'v1.1'],
             'a calendar version' => ['2024.11', '2024.11'],
         ];
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_a_release_lower_than_the_latest_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.1.5'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+        $this->assertSame('Release [v1.1.5] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_a_release_lower_than_a_version_below_the_top_heading_is_published(): void
+    {
+        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Trunk feature for 2.1\n\n\n## v1.2.5 - 2026-11-20\n\n### Fixed\n\n- Backported fix\n\n\n## v2.0.0 - 2026-11-01\n\n### Added\n\n- New entry\n";
+        file_put_contents($this->changelog, $changelog);
+
+        $exitCode = $this->runAction($this->publishedRelease('v1.2.6'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+        $this->assertSame('Release [v1.2.6] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
     }
 
     /** @test */
@@ -532,13 +610,13 @@ class ChangelogActionTest extends TestCase
     }
 
     /**
-     * Get the event of a published release, or pre-release, with the given tag.
+     * Get the event of a published release, or pre-release, with the given tag and the time it was published.
      *
      * @return array<string, mixed>
      */
-    protected function publishedRelease(string $tag, bool $prerelease = false): array
+    protected function publishedRelease(string $tag, bool $prerelease = false, ?string $publishedAt = null): array
     {
-        return [
+        $event = [
             'action' => 'published',
             'release' => [
                 'html_url' => "https://github.com/acme/app/releases/tag/$tag",
@@ -546,6 +624,12 @@ class ChangelogActionTest extends TestCase
                 'tag_name' => $tag,
             ],
         ];
+
+        if ($publishedAt) {
+            $event['release']['published_at'] = $publishedAt;
+        }
+
+        return $event;
     }
 
     /**

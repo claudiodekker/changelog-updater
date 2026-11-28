@@ -106,19 +106,38 @@ class Changelog implements Stringable
     {
         $version = (new Version($version))->getVersionString();
 
-        return $this->releases->contains(fn (Release $release) => $this->normalizedVersion($release) === $version);
+        return $this->versions()->contains(fn (Version $released) => $released->getVersionString() === $version);
     }
 
     /**
-     * Get the version of the given release, written in full, or null when its heading names no version.
+     * Determine if the given version is lower than the highest version among the changelog's releases.
+     *
+     * @throws \PharIo\Version\InvalidVersionException
      */
-    protected function normalizedVersion(Release $release): ?string
+    public function isLowerThanLatestRelease(string $version): bool
     {
-        try {
-            return (new Version($release->version()))->getVersionString();
-        } catch (InvalidVersionException) {
-            return null;
-        }
+        $version = new Version($version);
+
+        return $this->versions()->contains(fn (Version $released) => $released->isGreaterThan($version));
+    }
+
+    /**
+     * Get the versions of the changelog's releases, skipping the releases whose heading is not a version.
+     *
+     * @return \Illuminate\Support\Collection<int, \PharIo\Version\Version>
+     */
+    protected function versions(): Collection
+    {
+        return $this->releases
+            ->map(function (Release $release) {
+                try {
+                    return new Version($release->version());
+                } catch (InvalidVersionException) {
+                    return null;
+                }
+            })
+            ->filter()
+            ->values();
     }
 
     /**
