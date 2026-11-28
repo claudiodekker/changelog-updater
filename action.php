@@ -11,7 +11,7 @@ $file = $argv[1];
 $section = $argv[2];
 $title = $argv[3];
 $link = ! empty($argv[4]) ? $argv[4] : null;
-$position = ! empty($argv[5]) ? $argv[5] : 'bottom';
+$position = ($argv[5] ?? '') !== '' ? $argv[5] : 'bottom';
 
 if (! in_array($position, ['bottom', 'top'], true)) {
     echo "Unknown entry position [$position]. Use [top] or [bottom].";
