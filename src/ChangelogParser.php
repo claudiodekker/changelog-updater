@@ -20,10 +20,11 @@ class ChangelogParser
     protected array $lines;
 
     /**
-     * Create a parser for the given changelog contents, from their first line that is not blank.
+     * Create a parser for the given changelog contents, from their first line that is not blank and without a byte order mark.
      */
     public function __construct(string $content)
     {
+        $content = Str::replaceStart("\u{FEFF}", '', $content);
         $content = preg_replace('/^\s*\n/', '', $content);
 
         $this->lines = trim($content) === '' ? [] : explode("\n", $content);
