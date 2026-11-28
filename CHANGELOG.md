@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - feat: add PHP 8.5 support ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
+- feat: one action for merged pull requests and releases ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
 
 
 ## [v1.3.0](https://github.com/claudiodekker/changelog-updater/compare/v1.2.0...v1.3.0) - 2026-11-28
