@@ -415,10 +415,17 @@ class ChangelogActionTest extends TestCase
     /** @test */
     public function it_dates_the_release_heading_with_the_utc_day_of_the_run_when_the_event_has_no_publish_time(): void
     {
+        $heading = "\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - ";
+        $dayBefore = gmdate('Y-m-d');
+
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
+        $dayAfter = gmdate('Y-m-d');
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - ".gmdate('Y-m-d')."\n", file_get_contents($this->changelog));
+        $this->assertThat(file_get_contents($this->changelog), $this->logicalOr(
+            $this->stringContains($heading.$dayBefore."\n"),
+            $this->stringContains($heading.$dayAfter."\n"),
+        ));
     }
 
     /** @test */
