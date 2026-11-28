@@ -11,8 +11,10 @@
 #    release tags instead, and give the `push` job `environment:` with its name.
 # 2. Save this file as `.github/workflows/changelog.yml`.
 # 3. Under Settings → Rules → Rulesets, require the `changelog` check for your
-#    default branch and add deploy keys to the bypass list. That lets every write
-#    deploy key through, so keep this one the only one.
+#    default branch and add deploy keys to the bypass list, and to that of any
+#    other ruleset that blocks pushes to it. That lets every write deploy key
+#    through, so keep this one the only one. A classic branch protection rule
+#    cannot let a deploy key through, so remove the check from one if you have it.
 
 name: Changelog
 
