@@ -95,6 +95,6 @@ The action commits the release heading after the release is published, so the ta
 
 ### Upgrading from v1
 
-A v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs are still read, and override the section, text and link the action would otherwise take from the pull request's labels, title and URL. The action now commits and pushes the changelog itself, so you can remove your commit step, or keep it and set `commit: false`.
+Replace your v1 workflow with the one above. It maps the labels and reads the pull request for you, so the shell step that mapped labels to sections, the inputs that passed the pull request through and the commit step all go.
 
-You can also replace the whole workflow with the one above. It maps the labels and reads the pull request for you, so it needs none of those inputs.
+Until you do, a v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs are still read, and override the section, text and link the action would otherwise take from the pull request's labels, title and URL. The action now commits and pushes the changelog itself, which leaves your own commit step with nothing to commit. Remove that step, or set `commit: false` to keep it.
