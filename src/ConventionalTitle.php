@@ -95,10 +95,14 @@ class ConventionalTitle
     }
 
     /**
-     * Get the description, starting with a capital letter.
+     * Get the description, starting with a capital letter unless its second letter is already one, as in "iOS".
      */
     public function description(): string
     {
+        if (Str::isMatch('/^.\p{Lu}/u', $this->description)) {
+            return $this->description;
+        }
+
         return Str::ucfirst($this->description);
     }
 

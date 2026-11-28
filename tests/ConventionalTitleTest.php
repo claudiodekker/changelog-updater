@@ -38,6 +38,15 @@ class ConventionalTitleTest extends TestCase
     }
 
     /** @test */
+    public function it_keeps_the_case_of_a_description_whose_second_letter_is_uppercase(): void
+    {
+        $this->assertSame('iOS crash on launch', ConventionalTitle::parse('fix: iOS crash on launch')->description());
+        $this->assertSame('Add dark mode', ConventionalTitle::parse('feat: add dark mode')->description());
+        $this->assertSame('A11y labels on buttons', ConventionalTitle::parse('fix: a11y labels on buttons')->description());
+        $this->assertSame('X', ConventionalTitle::parse('fix: x')->description());
+    }
+
+    /** @test */
     public function it_marks_the_entry_of_a_breaking_change_and_keeps_the_section_of_its_type(): void
     {
         $feature = ConventionalTitle::parse('feat!: drop the v1 API');

@@ -148,6 +148,16 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_keeps_the_case_of_a_brand_name_that_starts_the_title_description(): void
+    {
+        $this->runAction($this->mergedPullRequest([], 'fix: iOS crash on launch'));
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'fix: add dark mode'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Fixed\n\n- iOS crash on launch ([#42](https://github.com/acme/app/pull/42))\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_puts_the_label_section_over_the_title_type_and_removes_the_prefix(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat(docker): publish images only for version tags'));
