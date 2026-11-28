@@ -153,6 +153,25 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_keeps_the_link_references_at_the_end_when_an_entry_is_added(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n[@octocat]: https://github.com/octocat\n");
+
+        $changelog->unreleased()->section('added')->addEntry('Second entry');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n".
+            "### Added\n\n".
+            "- First entry\n".
+            "- Second entry\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n".
+            "[@octocat]: https://github.com/octocat\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_can_reconcile_duplicate_sections_on_change(): void
     {
         $changeLogWithDup = ChangelogParser::parse($this->loadFixture('changelog-with-duplicate-added.md'));

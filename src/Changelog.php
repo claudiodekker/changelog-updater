@@ -3,6 +3,7 @@
 namespace ClaudioDekker\ChangelogUpdater;
 
 use ClaudioDekker\ChangelogUpdater\Components\Anchor;
+use ClaudioDekker\ChangelogUpdater\Components\LinkReferences;
 use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Exceptions\ReleaseNotFoundException;
 use Illuminate\Support\Collection;
@@ -20,12 +21,18 @@ class Changelog implements Stringable
 
     protected Collection $releases;
 
+    /**
+     * The link reference definitions that end the changelog.
+     */
+    protected LinkReferences $linkReferences;
+
     protected function __construct(?string $title = null, ?string $description = null)
     {
         $this->title = $title ?? 'Changelog';
         $this->description = $description ?? "All notable changes to this project will be documented in this file.\n\nThe format is based on ".Anchor::make('https://keepachangelog.com/en/1.0.0/', 'Keep a Changelog').",\nand this project adheres to ".Anchor::make('https://semver.org/spec/v2.0.0.html', 'Semantic Versioning').'.';
         $this->unreleased = Release::make('Unreleased');
         $this->releases = new Collection();
+        $this->linkReferences = LinkReferences::make();
     }
 
     public static function make(?string $title = null, ?string $description = null): static
@@ -43,6 +50,16 @@ class Changelog implements Stringable
     public function setUnreleased(Release $release): self
     {
         $this->unreleased = $release;
+
+        return $this;
+    }
+
+    /**
+     * Set the link reference definitions that end the changelog.
+     */
+    public function setLinkReferences(LinkReferences $linkReferences): self
+    {
+        $this->linkReferences = $linkReferences;
 
         return $this;
     }
@@ -118,7 +135,13 @@ class Changelog implements Stringable
                 ->implode("\n");
         }
 
-        return rtrim($built, "\n")."\n";
+        $built = rtrim($built, "\n")."\n";
+
+        if (! $this->linkReferences->isEmpty()) {
+            $built .= "\n".$this->linkReferences."\n";
+        }
+
+        return $built;
     }
 
     public function unreleased(): Release
