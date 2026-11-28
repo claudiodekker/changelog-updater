@@ -36,6 +36,20 @@ class Section implements Stringable
         return $this;
     }
 
+    /**
+     * Add an entry above the section's existing entries.
+     */
+    public function prependEntry(Entry|string $title, string|null $url = null): self
+    {
+        $entry = $title instanceof Entry
+            ? $title
+            : Entry::make($title, $url);
+
+        array_unshift($this->entries, $entry);
+
+        return $this;
+    }
+
     public function __toString()
     {
         if (empty($this->entries)) {

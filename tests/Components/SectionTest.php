@@ -25,6 +25,22 @@ class SectionTest extends TestCase
     }
 
     /** @test */
+    public function it_prepends_an_entry_above_the_existing_entries(): void
+    {
+        $section = Section::make('Added')
+            ->addEntry(Entry::make('Add support for PHP 8.1', 'https://github.com/laravel/framework/pull/1234'))
+            ->prependEntry(Entry::make('Register policies automatically to the gate', 'https://github.com/laravel/framework/pull/46132'));
+
+        $this->assertSame(
+            "### Added\n".
+            "\n".
+            "- Register policies automatically to the gate ([#46132](https://github.com/laravel/framework/pull/46132))\n".
+            "- Add support for PHP 8.1 ([#1234](https://github.com/laravel/framework/pull/1234))\n",
+            (string) $section
+        );
+    }
+
+    /** @test */
     public function it_becomes_an_empty_string_when_there_are_no_entries(): void
     {
         $section = Section::make('Added');
