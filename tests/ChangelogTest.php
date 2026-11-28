@@ -171,6 +171,28 @@ class ChangelogTest extends TestCase
         );
     }
 
+    /**
+     * @test
+     *
+     * @dataProvider sectionHeadingsInAnotherCase
+     */
+    public function it_adds_the_entry_under_the_existing_section_heading_written_in_another_case(string $section, string $expected): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n".$section."\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
+
+        $changelog->unreleased()->section('Added')->addEntry('New entry');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            $expected."\n\n\n".
+            "## v1.0.0 - 2025-01-01\n\n".
+            "### Fixed\n\n".
+            "- First fix\n",
+            (string) $changelog
+        );
+    }
+
     /** @test */
     public function it_can_reconcile_duplicate_sections_on_change(): void
     {
@@ -434,5 +456,16 @@ class ChangelogTest extends TestCase
         $this->assertTrue($changelog->hasRelease('v1.1.0'));
         $this->assertFalse($changelog->hasRelease('v1.3.0'));
         $this->assertFalse($changelog->hasRelease('1.2.1'));
+    }
+
+    /**
+     * Get the section headings written in another case than the section they are looked up by, with what they hold once an entry is added.
+     */
+    public static function sectionHeadingsInAnotherCase(): array
+    {
+        return [
+            'an empty heading' => ['### added', "### added\n\n- New entry"],
+            'a heading with entries' => ["### added\n\n- Existing entry", "### added\n\n- Existing entry\n- New entry"],
+        ];
     }
 }

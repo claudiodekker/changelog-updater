@@ -70,6 +70,21 @@ class ChangelogParserTest extends TestCase
     }
 
     /** @test */
+    public function it_joins_the_section_headings_of_a_release_that_differ_only_in_case(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### added\n\n- First entry\n\n### Added\n\n- Second entry\n");
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### added\n\n".
+            "- First entry\n".
+            "- Second entry\n",
+            (string) $changelog,
+        );
+    }
+
+    /** @test */
     public function it_skips_the_blank_lines_the_changelog_opens_with(): void
     {
         $changelog = ChangelogParser::parse("\n\n\n# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
