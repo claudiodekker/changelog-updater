@@ -26,10 +26,13 @@ class Changelog implements Stringable
      */
     protected LinkReferences $linkReferences;
 
+    /**
+     * Create a new changelog with the given title and description, or the Keep a Changelog defaults.
+     */
     protected function __construct(?string $title = null, ?string $description = null)
     {
         $this->title = $title ?? 'Changelog';
-        $this->description = $description ?? "All notable changes to this project will be documented in this file.\n\nThe format is based on ".Anchor::make('https://keepachangelog.com/en/1.0.0/', 'Keep a Changelog').",\nand this project adheres to ".Anchor::make('https://semver.org/spec/v2.0.0.html', 'Semantic Versioning').'.';
+        $this->description = $description ?? "All notable changes to this project will be documented in this file.\n\nThe format is based on ".Anchor::make('https://keepachangelog.com/en/1.1.0/', 'Keep a Changelog').",\nand this project adheres to ".Anchor::make('https://semver.org/spec/v2.0.0.html', 'Semantic Versioning').'.';
         $this->unreleased = Release::make('Unreleased');
         $this->releases = new Collection();
         $this->linkReferences = LinkReferences::make();
