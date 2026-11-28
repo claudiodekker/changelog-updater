@@ -2,6 +2,7 @@
 
 namespace ClaudioDekker\ChangelogUpdater\Components;
 
+use Illuminate\Support\Str;
 use Stringable;
 
 class LinkReferences implements Stringable
@@ -37,6 +38,62 @@ class LinkReferences implements Stringable
     public function isEmpty(): bool
     {
         return $this->references === [];
+    }
+
+    /**
+     * Add the reference of a released version, and move the unreleased comparison on to the version's tag.
+     *
+     * The reference compares the previous tag with the new one when the unreleased reference holds such a
+     * comparison, and links to the release page otherwise. It goes below the unreleased reference.
+     */
+    public function addRelease(string $label, string $tag, string $releaseLink): self
+    {
+        $unreleasedLabel = $this->unreleasedLabel();
+        $comparison = $unreleasedLabel ? $this->comparison($this->references[$unreleasedLabel]) : null;
+
+        if ($comparison) {
+            [$compareUrl, $previousTag] = $comparison;
+
+            $releaseLink = "$compareUrl$previousTag...$tag";
+            $this->references[$unreleasedLabel] = "$compareUrl$tag...HEAD";
+        }
+
+        $labels = array_keys($this->references);
+        $offset = $unreleasedLabel ? array_search($unreleasedLabel, $labels, true) + 1 : 0;
+
+        $this->references = array_slice($this->references, 0, $offset, true)
+            + [$label => $releaseLink]
+            + array_slice($this->references, $offset, null, true);
+
+        return $this;
+    }
+
+    /**
+     * Get the label of the unreleased reference, as written.
+     */
+    protected function unreleasedLabel(): ?string
+    {
+        foreach (array_keys($this->references) as $label) {
+            if (Str::lower($label) === 'unreleased') {
+                return $label;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Get the compare URL and the tag a comparison with HEAD starts from.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    protected function comparison(string $url): ?array
+    {
+        if (! preg_match('/^(.+\/compare\/)(.+)\.\.\.HEAD$/', $url, $matches)) {
+            return null;
+        }
+
+        return [$matches[1], $matches[2]];
     }
 
     /**

@@ -133,7 +133,7 @@ function cutRelease(Changelog $changelog, array $release): void
 
     $date = gmdate('Y-m-d');
 
-    $changelog->cutRelease("[$version]($link) - $date");
+    $changelog->cutVersion($version, $link, $date);
 }
 
 /**

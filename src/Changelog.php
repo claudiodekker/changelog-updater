@@ -119,6 +119,41 @@ class Changelog implements Stringable
         return $this;
     }
 
+    /**
+     * Release the unreleased changes as the version of the given tag, dated on the given day.
+     *
+     * In a changelog that ends in link references, the heading links to the version through a new reference.
+     * Otherwise, it links to the release page inline.
+     */
+    public function cutVersion(string $tag, string $releaseLink, string $date): self
+    {
+        if ($this->linkReferences->isEmpty()) {
+            return $this->cutRelease("[$tag]($releaseLink) - $date");
+        }
+
+        $label = $this->versionLabel($tag);
+
+        $this->linkReferences->addRelease($label, $tag, $releaseLink);
+
+        return $this->cutRelease("[$label] - $date");
+    }
+
+    /**
+     * Get the version of the given tag, written the way the latest release's heading writes its version.
+     */
+    protected function versionLabel(string $tag): string
+    {
+        $latest = $this->releases->first();
+
+        if (! $latest) {
+            return $tag;
+        }
+
+        $version = ltrim($tag, 'vV');
+
+        return $latest->hasVersionPrefix() ? "v$version" : $version;
+    }
+
     public function __toString()
     {
         $built = '# '.$this->title."\n\n";

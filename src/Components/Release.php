@@ -62,6 +62,16 @@ class Release implements Stringable
             ->toString();
     }
 
+    /**
+     * Determine if the release's title writes its version with a "v" prefix.
+     */
+    public function hasVersionPrefix(): bool
+    {
+        $title = Str::of($this->title)->ltrim('[')->lower();
+
+        return $title->startsWith('v');
+    }
+
     public function section(string $search): Section
     {
         $normalized = Str::title($search);

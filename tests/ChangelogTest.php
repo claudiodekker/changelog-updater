@@ -209,6 +209,91 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_releases_a_version_through_its_link_reference_and_moves_the_unreleased_comparison_on(): void
+    {
+        $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
+
+        $changelog->cutVersion('v1.2.0', 'https://github.com/olivierlacan/keep-a-changelog/releases/tag/v1.2.0', '2026-11-28');
+
+        $this->assertSame($this->loadFixture('keep-a-changelog-released.md'), (string) $changelog);
+    }
+
+    /** @test */
+    public function it_writes_the_version_with_a_v_prefix_when_the_existing_headings_have_one(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [v1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[unreleased]: https://github.com/acme/app/compare/v1.1.0...HEAD\n[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
+
+        $changelog->cutVersion('1.2.0', 'https://github.com/acme/app/releases/tag/1.2.0', '2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [v1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [v1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/1.2.0...HEAD\n".
+            "[v1.2.0]: https://github.com/acme/app/compare/v1.1.0...1.2.0\n".
+            "[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_version_reference_to_the_release_page_without_an_unreleased_comparison(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
+
+        $changelog->cutVersion('v1.2.0', 'https://github.com/acme/app/releases/tag/v1.2.0', '2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[1.2.0]: https://github.com/acme/app/releases/tag/v1.2.0\n".
+            "[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_version_heading_inline_when_the_changelog_has_no_link_references(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $changelog->cutVersion('v1.3.0', 'https://github.com/acme/app/releases/tag/v1.3.0', '2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_determines_if_it_holds_a_release_whose_heading_links_through_a_reference(): void
+    {
+        $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
+
+        $this->assertTrue($changelog->hasRelease('v1.1.1'));
+        $this->assertTrue($changelog->hasRelease('1.1.0'));
+        $this->assertFalse($changelog->hasRelease('v1.2.0'));
+    }
+
+    /** @test */
     public function it_determines_if_it_holds_a_release_for_the_exact_version(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - 2026-11-01\n\n### Added\n\n- Beta entry\n\n\n## 1.2.10 - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n\n## V1.1.0 - 2025-01-01\n\n### Added\n\n- First entry\n");
