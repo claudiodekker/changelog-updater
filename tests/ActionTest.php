@@ -39,6 +39,18 @@ class ActionTest extends TestCase
         );
     }
 
+    /** @test */
+    public function it_adds_the_entry_to_the_top_of_the_section_when_the_position_is_top(): void
+    {
+        $exitCode = $this->runAction('Added', 'New entry', 'https://github.com/acme/app/pull/42', 'top');
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString(
+            "### Added\n\n- New entry ([#42](https://github.com/acme/app/pull/42))\n- Existing entry\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
     /**
      * Run the action against the changelog and get its exit code.
      */

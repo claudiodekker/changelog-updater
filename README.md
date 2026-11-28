@@ -82,3 +82,20 @@ This library can be used as a GitHub Action to automatically update your changel
 3. Commit and push the file to your repository. 
  
 Once done, the  GitHub Action will automatically update your changelog when a pull request with a matching label is merged.
+
+#### Adding entries to the top of a section
+
+By default, a new entry is added below the existing entries of its section. To add it above them instead, so the newest entry comes first, set `entry-position` to `top`:
+
+```yaml
+- name: Add entry to CHANGELOG.md
+  if: steps.sections.outputs.section != ''
+  uses: claudiodekker/changelog-updater@master
+  with:
+    section: "${{ steps.sections.outputs.section }}"
+    entry-text: "${{ github.event.pull_request.title }}"
+    entry-link: "${{ github.event.pull_request.html_url }}"
+    entry-position: top
+```
+
+`entry-position` accepts `top` or `bottom`, and defaults to `bottom`.

@@ -17,6 +17,10 @@ inputs:
   entry-link:
     required: false
     description: 'The link to add to the entry'
+  entry-position:
+    required: false
+    default: 'bottom'
+    description: 'Where to add the entry in its section: top or bottom'
 
 branding:
   icon: 'align-right'
@@ -30,3 +34,4 @@ runs:
     - ${{ inputs.section }}
     - ${{ inputs.entry-text }}
     - ${{ inputs.entry-link }}
+    - ${{ inputs.entry-position }}
