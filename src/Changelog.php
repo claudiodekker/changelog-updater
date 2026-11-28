@@ -133,7 +133,7 @@ class Changelog implements Stringable
 
         $label = $this->versionLabel($tag);
 
-        $this->linkReferences->addRelease($label, $tag, $releaseLink);
+        $this->linkReferences->addRelease(label: $label, tag: $tag, releaseLink: $releaseLink);
 
         return $this->cutRelease("[$label] - $date");
     }

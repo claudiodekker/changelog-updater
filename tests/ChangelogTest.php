@@ -213,7 +213,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
 
-        $changelog->cutVersion('v1.2.0', 'https://github.com/olivierlacan/keep-a-changelog/releases/tag/v1.2.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/olivierlacan/keep-a-changelog/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame($this->loadFixture('keep-a-changelog-released.md'), (string) $changelog);
     }
@@ -223,7 +227,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [v1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[unreleased]: https://github.com/acme/app/compare/v1.1.0...HEAD\n[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
 
-        $changelog->cutVersion('1.2.0', 'https://github.com/acme/app/releases/tag/1.2.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: '1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/1.2.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame(
             "# Changelog\n\n".
@@ -246,7 +254,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
 
-        $changelog->cutVersion('v1.2.0', 'https://github.com/acme/app/releases/tag/v1.2.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame(
             "# Changelog\n\n".
@@ -268,7 +280,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.0.0...HEAD\n");
 
-        $changelog->cutVersion('v0.1.0', 'https://github.com/acme/app/releases/tag/v0.1.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: 'v0.1.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v0.1.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame(
             "# Changelog\n\n".
@@ -287,7 +303,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[Unreleased]: https://github.com/acme/app/compare/1.1.0...HEAD\n[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n");
 
-        $changelog->cutVersion('1.2.0', 'https://github.com/acme/app/releases/tag/1.2.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: '1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/1.2.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame(
             "# Changelog\n\n".
@@ -310,7 +330,11 @@ class ChangelogTest extends TestCase
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
 
-        $changelog->cutVersion('v1.3.0', 'https://github.com/acme/app/releases/tag/v1.3.0', '2026-11-28');
+        $changelog->cutVersion(
+            tag: 'v1.3.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.3.0',
+            date: '2026-11-28',
+        );
 
         $this->assertSame(
             "# Changelog\n\n".
