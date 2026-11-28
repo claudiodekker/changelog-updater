@@ -3,17 +3,18 @@
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
 use ClaudioDekker\ChangelogUpdater\ChangelogSectionComparator;
+use PHPUnit\Framework\Attributes\Test;
 
 class ChangelogSectionComparatorTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_compares_the_added_section(): void
     {
         $this->assertEquals(0, ChangelogSectionComparator::compare('Added', 'Added'));
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Added', 'Changed'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_changed_section(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Changed', 'Added'));
@@ -21,7 +22,7 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Changed', 'Deprecated'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_deprecated_section(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Deprecated', 'Changed'));
@@ -29,7 +30,7 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Deprecated', 'Removed'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_removed_section(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Removed', 'Deprecated'));
@@ -37,7 +38,7 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Removed', 'Fixed'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_fixed_section(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Fixed', 'Removed'));
@@ -45,7 +46,7 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Fixed', 'Security'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_security_section(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Security', 'Fixed'));
@@ -53,7 +54,7 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Security', 'Custom'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_custom_sections_to_standard_sections(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Custom', 'Added'));
@@ -71,14 +72,14 @@ class ChangelogSectionComparatorTest extends TestCase
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Security', 'Custom'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_the_sections_outside_keep_a_changelog_as_custom_sections(): void
     {
         $this->assertEquals(1, ChangelogSectionComparator::compare('Optimized', 'Security'));
         $this->assertEquals(-1, ChangelogSectionComparator::compare('Optimized', 'Reverted'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_custom_sections_into_alphabetical_order(): void
     {
         $this->assertEquals(-1, ChangelogSectionComparator::compare('CustomA', 'CustomB'));

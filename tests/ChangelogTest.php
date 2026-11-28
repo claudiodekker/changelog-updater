@@ -9,11 +9,13 @@ use ClaudioDekker\ChangelogUpdater\Components\Entry;
 use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Components\Section;
 use ClaudioDekker\ChangelogUpdater\Exceptions\ReleaseNotFoundException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PharIo\Version\InvalidVersionException;
 
 class ChangelogTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_formats_the_release(): void
     {
         $changelog = Changelog::make('Release Notes for 10.x', '')
@@ -50,7 +52,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_uses_the_default_keepachangelog_title_and_description(): void
     {
         $changelog = Changelog::make();
@@ -61,7 +63,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function the_changelog_title_can_be_customized()
     {
         $changelog = Changelog::make('Custom Title');
@@ -72,7 +74,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function the_changelog_description_can_be_customized(): void
     {
         $changelog = Changelog::make(null, 'Custom Description');
@@ -83,7 +85,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_find_a_release_from_the_releases(): void
     {
         $changelog = ChangelogParser::parse($this->loadFixture('laravel-framework-10-long.md'));
@@ -119,7 +121,7 @@ class ChangelogTest extends TestCase
         $this->assertNotSame($release1015, (string) $changelog->release('v10.5.1'));
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_an_exception_when_the_release_could_not_be_found(): void
     {
         $this->expectException(ReleaseNotFoundException::class);
@@ -130,7 +132,7 @@ class ChangelogTest extends TestCase
         $changelog->release('v10.99.9999');
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_an_exception_when_the_version_is_not_a_semver_version(): void
     {
         $this->expectException(InvalidVersionException::class);
@@ -140,7 +142,7 @@ class ChangelogTest extends TestCase
         $changelog->release('v10.5.0.1');
     }
 
-    /** @test */
+    #[Test]
     public function it_can_add_a_change_to_the_changelog(): void
     {
         $changelogA = ChangelogParser::parse($this->loadFixture('tailwindcss.md'));
@@ -152,7 +154,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_keeps_the_link_references_at_the_end_when_an_entry_is_added(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n[@octocat]: https://github.com/octocat\n");
@@ -171,11 +173,8 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider sectionHeadingsInAnotherCase
-     */
+    #[Test]
+    #[DataProvider('sectionHeadingsInAnotherCase')]
     public function it_adds_the_entry_under_the_existing_section_heading_written_in_another_case(string $section, string $expected): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n".$section."\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
@@ -193,7 +192,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_reconcile_duplicate_sections_on_change(): void
     {
         $changeLogWithDup = ChangelogParser::parse($this->loadFixture('changelog-with-duplicate-added.md'));
@@ -210,7 +209,7 @@ class ChangelogTest extends TestCase
         $this->assertSame($expected, $actual);
     }
 
-    /** @test */
+    #[Test]
     public function it_releases_the_unreleased_changes_under_a_new_heading(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
@@ -230,7 +229,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_separates_a_release_without_entries_from_the_next_release_by_two_blank_lines(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
@@ -248,7 +247,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_releases_a_version_through_its_link_reference_and_moves_the_unreleased_comparison_on(): void
     {
         $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
@@ -262,7 +261,7 @@ class ChangelogTest extends TestCase
         $this->assertSame($this->loadFixture('keep-a-changelog-released.md'), (string) $changelog);
     }
 
-    /** @test */
+    #[Test]
     public function it_writes_the_version_with_a_v_prefix_when_the_existing_headings_have_one(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [v1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[unreleased]: https://github.com/acme/app/compare/v1.1.0...HEAD\n[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
@@ -289,7 +288,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_version_reference_to_the_release_page_without_an_unreleased_comparison(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
@@ -315,7 +314,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_writes_the_version_as_tagged_when_the_changelog_holds_no_release_yet(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.0.0...HEAD\n");
@@ -338,7 +337,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_starts_comparing_the_unreleased_changes_with_the_first_release(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/commits/HEAD\n");
@@ -371,7 +370,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_an_unreleased_comparison_with_a_branch_as_written(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.0.0] - 2026-10-02\n\n### Fixed\n\n- Old fix\n\n[unreleased]: https://github.com/acme/app/compare/v1.0.0...main\n[1.0.0]: https://github.com/acme/app/releases/tag/v1.0.0\n");
@@ -398,7 +397,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_moves_the_unreleased_comparison_on_whatever_the_case_of_its_label(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[Unreleased]: https://github.com/acme/app/compare/1.1.0...HEAD\n[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n");
@@ -425,7 +424,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_version_heading_inline_when_the_changelog_has_no_link_references(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
@@ -449,7 +448,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_version_heading_inline_when_the_latest_heading_links_inline_and_other_references_end_the_changelog(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [v1.1.0](https://github.com/acme/app/releases/tag/v1.1.0) - 2025-08-12\n\n### Fixed\n\n- Old fix by [@bob]\n\n[@bob]: https://github.com/bob\n");
@@ -474,7 +473,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_first_version_heading_inline_when_no_unreleased_reference_ends_the_changelog(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- First entry by [@bob]\n\n[@bob]: https://github.com/bob\n");
@@ -496,7 +495,7 @@ class ChangelogTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_determines_if_it_holds_a_release_whose_heading_links_through_a_reference(): void
     {
         $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
@@ -506,7 +505,7 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->hasRelease('v1.2.0'));
     }
 
-    /** @test */
+    #[Test]
     public function it_determines_if_it_holds_a_release_for_the_exact_version(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - 2026-11-01\n\n### Added\n\n- Beta entry\n\n\n## 1.2.10 - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n\n## V1.1.0 - 2025-01-01\n\n### Added\n\n- First entry\n");
@@ -529,7 +528,7 @@ class ChangelogTest extends TestCase
         ];
     }
 
-    /** @test */
+    #[Test]
     public function it_determines_if_a_version_is_lower_than_its_latest_release(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [v2.0.0](https://github.com/acme/app/releases/tag/v2.0.0) - 2026-11-01\n\n### Added\n\n- New entry\n\n\n## 1.2.10 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
@@ -540,7 +539,7 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->isLowerThanLatestRelease('v2.0.0'));
     }
 
-    /** @test */
+    #[Test]
     public function it_compares_a_version_with_the_highest_version_among_its_releases(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## Nightly - 2026-11-25\n\n### Added\n\n- Nightly entry\n\n\n## v1.2.5 - 2026-11-20\n\n### Fixed\n\n- Backported fix\n\n\n## v2.0.0 - 2026-11-01\n\n### Added\n\n- New entry\n");
@@ -551,7 +550,7 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->isLowerThanLatestRelease('v2.1.0'));
     }
 
-    /** @test */
+    #[Test]
     public function it_counts_no_version_as_lower_when_none_of_its_releases_is_a_version(): void
     {
         $withoutReleases = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
@@ -561,7 +560,7 @@ class ChangelogTest extends TestCase
         $this->assertFalse($withNightly->isLowerThanLatestRelease('v0.0.1'));
     }
 
-    /** @test */
+    #[Test]
     public function it_determines_if_it_holds_a_release_written_without_a_patch_version(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [1.1] - 2026-10-02\n\n### Fixed\n\n- Old fix\n");
@@ -571,7 +570,7 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->hasRelease('1.1.1'));
     }
 
-    /** @test */
+    #[Test]
     public function it_takes_no_heading_that_is_not_a_version_as_a_release(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [Unreleased]\n\n### Added\n\n- Stray entry\n\n\n## Notes\n\n### Fixed\n\n- Old fix\n");

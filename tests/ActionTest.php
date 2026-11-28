@@ -2,6 +2,9 @@
 
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+
 class ActionTest extends TestCase
 {
     /**
@@ -27,7 +30,7 @@ class ActionTest extends TestCase
         unlink($this->changelog);
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_entry_to_the_bottom_of_the_section_by_default(): void
     {
         $exitCode = $this->runAction('Added', 'New entry', 'https://github.com/acme/app/pull/42', '');
@@ -39,7 +42,7 @@ class ActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_entry_to_the_top_of_the_section_when_the_position_is_top(): void
     {
         $exitCode = $this->runAction('Added', 'New entry', 'https://github.com/acme/app/pull/42', 'top');
@@ -51,11 +54,8 @@ class ActionTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider unknownPositions
-     */
+    #[Test]
+    #[DataProvider('unknownPositions')]
     public function it_refuses_an_unknown_position_and_leaves_the_changelog_alone(string $position): void
     {
         $exitCode = $this->runAction('Added', 'New entry', 'https://github.com/acme/app/pull/42', $position);

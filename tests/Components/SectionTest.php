@@ -4,11 +4,12 @@ namespace ClaudioDekker\ChangelogUpdater\Tests\Components;
 
 use ClaudioDekker\ChangelogUpdater\Components\Entry;
 use ClaudioDekker\ChangelogUpdater\Components\Section;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class SectionTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_formats_the_section(): void
     {
         $section = Section::make('Added')
@@ -24,7 +25,7 @@ class SectionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_prepends_an_entry_above_the_existing_entries(): void
     {
         $section = Section::make('Added')
@@ -40,7 +41,7 @@ class SectionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_becomes_its_heading_alone_when_there_are_no_entries(): void
     {
         $section = Section::make('Added');

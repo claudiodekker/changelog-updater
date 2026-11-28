@@ -6,11 +6,12 @@ use ClaudioDekker\ChangelogUpdater\Components\Anchor;
 use ClaudioDekker\ChangelogUpdater\Components\Entry;
 use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Components\Section;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class ReleaseTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_formats_the_release(): void
     {
         $release = Release::make(Anchor::make('https://github.com/laravel/framework/compare/v10.0.0...v10.0.1', 'v10.0.1 (2023-02-16)'))
@@ -45,7 +46,7 @@ class ReleaseTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_formats_the_release_as_per_keepachangelog_order_and_adds_custom_types_to_the_end_in_alphabetical_order(): void
     {
         $release = Release::make('Keep a changelog '.Anchor::make('https://keepachangelog.com/en/1.1.0/', 'v1.1.0'))
@@ -102,7 +103,7 @@ class ReleaseTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_have_an_optional_description(): void
     {
         $release = Release::make(Anchor::make('https://github.com/laravel/framework/compare/v10.0.0...v10.0.1', 'v10.0.1 (2023-02-16)'))
@@ -122,7 +123,7 @@ class ReleaseTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_only_have_a_description(): void
     {
         $release = Release::make('Some Release')
@@ -137,7 +138,7 @@ class ReleaseTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_only_have_a_title(): void
     {
         $release = Release::make('Unreleased');
@@ -148,7 +149,7 @@ class ReleaseTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_can_find_a_section(): void
     {
         $release = Release::make(Anchor::make('https://github.com/laravel/framework/compare/v10.0.0...v10.0.1', 'v10.0.1 (2023-02-16)'))
@@ -169,7 +170,7 @@ class ReleaseTest extends TestCase
         $this->assertSame($fixed, (string) $release->section('Fixed'));
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_section_when_it_could_not_be_found(): void
     {
         $release = Release::make('1.0.0');

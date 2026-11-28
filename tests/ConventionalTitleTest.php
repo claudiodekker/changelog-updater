@@ -3,10 +3,11 @@
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
 use ClaudioDekker\ChangelogUpdater\ConventionalTitle;
+use PHPUnit\Framework\Attributes\Test;
 
 class ConventionalTitleTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_maps_each_type_to_its_section(): void
     {
         $this->assertSame('Added', ConventionalTitle::parse('feat: add a thing')->section());
@@ -16,7 +17,7 @@ class ConventionalTitleTest extends TestCase
         $this->assertSame('Changed', ConventionalTitle::parse('revert: undo a thing')->section());
     }
 
-    /** @test */
+    #[Test]
     public function it_maps_the_types_without_an_entry_to_no_section(): void
     {
         foreach (['build', 'chore', 'ci', 'docs', 'style', 'test'] as $type) {
@@ -27,7 +28,7 @@ class ConventionalTitleTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function it_takes_the_description_without_the_prefix_starting_with_a_capital(): void
     {
         $title = ConventionalTitle::parse('fix(docker): publish images only for version tags');
@@ -37,7 +38,7 @@ class ConventionalTitleTest extends TestCase
         $this->assertSame('Publish images only for version tags', $title->entry());
     }
 
-    /** @test */
+    #[Test]
     public function it_keeps_the_case_of_a_description_whose_second_letter_is_uppercase(): void
     {
         $this->assertSame('iOS crash on launch', ConventionalTitle::parse('fix: iOS crash on launch')->description());
@@ -46,7 +47,7 @@ class ConventionalTitleTest extends TestCase
         $this->assertSame('X', ConventionalTitle::parse('fix: x')->description());
     }
 
-    /** @test */
+    #[Test]
     public function it_marks_the_entry_of_a_breaking_change_and_keeps_the_section_of_its_type(): void
     {
         $feature = ConventionalTitle::parse('feat!: drop the v1 API');
@@ -58,7 +59,7 @@ class ConventionalTitleTest extends TestCase
         $this->assertSame('**Breaking:** Reject empty names', $fix->entry());
     }
 
-    /** @test */
+    #[Test]
     public function it_maps_a_breaking_change_of_a_type_without_an_entry_to_changed(): void
     {
         foreach (['build', 'chore', 'ci', 'docs', 'style', 'test'] as $type) {
@@ -69,7 +70,7 @@ class ConventionalTitleTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_the_type_in_any_case(): void
     {
         $title = ConventionalTitle::parse('Feat(UI): add dark mode');
@@ -78,7 +79,7 @@ class ConventionalTitleTest extends TestCase
         $this->assertSame('Add dark mode', $title->description());
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_nothing_from_a_title_that_is_not_in_the_form(): void
     {
         $this->assertNull(ConventionalTitle::parse('Add dark mode'));
@@ -88,14 +89,14 @@ class ConventionalTitleTest extends TestCase
         $this->assertNull(ConventionalTitle::parse('feat(): add dark mode'));
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_nothing_from_a_title_with_a_type_outside_the_map(): void
     {
         $this->assertNull(ConventionalTitle::parse('wip: add dark mode'));
         $this->assertNull(ConventionalTitle::parse('security: patch a hole'));
     }
 
-    /** @test */
+    #[Test]
     public function it_lists_the_types_it_reads(): void
     {
         $types = ConventionalTitle::types();

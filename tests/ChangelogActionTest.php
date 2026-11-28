@@ -2,6 +2,9 @@
 
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+
 class ChangelogActionTest extends TestCase
 {
     /**
@@ -37,7 +40,7 @@ class ChangelogActionTest extends TestCase
         unlink($this->changelog);
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_a_merged_pull_request_to_the_section_of_its_label(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation', 'bug']));
@@ -57,7 +60,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_writes_the_default_title_and_description_into_an_empty_changelog(): void
     {
         file_put_contents($this->changelog, '');
@@ -77,7 +80,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_entry_under_its_empty_section_heading_and_keeps_the_other_empty_headings(): void
     {
         file_put_contents($this->changelog, "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n\n## v1.0.0 - 2025-01-01\n\n### Added\n\n- Old\n");
@@ -98,7 +101,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_writes_the_default_title_and_description_above_a_changelog_without_a_title(): void
     {
         file_put_contents($this->changelog, "## [Unreleased]\n\n### Added\n\n- Existing entry\n\n\n## [1.0.0] - 2025-01-01\n\n### Fixed\n\n- Old fix\n");
@@ -123,7 +126,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_entry_to_the_top_of_its_section_when_the_position_is_top(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'top']);
@@ -132,7 +135,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n- Existing entry\n", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_refuses_an_unknown_position(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'middle']);
@@ -141,7 +144,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_the_pull_request_was_closed_without_merging(): void
     {
         $event = $this->mergedPullRequest(['enhancement']);
@@ -153,11 +156,8 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider eventsAfterClosing
-     */
+    #[Test]
+    #[DataProvider('eventsAfterClosing')]
     public function it_leaves_the_changelog_alone_when_a_closed_pull_request_changes_afterwards(string $action, bool $merged): void
     {
         $event = $this->mergedPullRequest(['enhancement']);
@@ -187,7 +187,7 @@ class ChangelogActionTest extends TestCase
         ];
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_no_label_maps_to_a_section(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation']));
@@ -196,7 +196,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_a_merged_pull_request_to_the_section_of_its_title_type(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'feat(action): add a thing'));
@@ -215,7 +215,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_keeps_the_case_of_a_brand_name_that_starts_the_title_description(): void
     {
         $this->runAction($this->mergedPullRequest([], 'fix: iOS crash on launch'));
@@ -225,7 +225,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Fixed\n\n- iOS crash on launch ([#42](https://github.com/acme/app/pull/42))\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_puts_the_label_section_over_the_title_type_and_removes_the_prefix(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat(docker): publish images only for version tags'));
@@ -234,7 +234,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Fixed\n\n- Publish images only for version tags ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_title_type(): void
     {
         $this->runAction($this->mergedPullRequest([], 'feat!: drop the v1 API'));
@@ -244,7 +244,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Existing entry\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- **Breaking:** Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_a_breaking_change_of_a_type_without_an_entry_under_changed(): void
     {
         $checkExitCode = $this->runAction($this->openPullRequest([], 'chore!: drop support for Node 14'));
@@ -255,7 +255,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Changed\n\n- **Breaking:** Drop support for Node 14 ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_label(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat!: drop the v1 API'));
@@ -264,7 +264,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Fixed\n\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_performance_refactor_and_revert_changes_under_changed(): void
     {
         foreach (['perf: speed up the parser', 'refactor: split the parser', 'revert: undo the parser split'] as $title) {
@@ -292,7 +292,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_writes_the_keep_a_changelog_sections_in_order_followed_by_other_sections_alphabetically(): void
     {
         file_put_contents($this->changelog, "# Changelog\n\n## Unreleased\n\n### Reverted\n\n- Old revert\n\n### Security\n\n- Old patch\n\n### Fixed\n\n- Old fix\n\n### Optimized\n\n- Old speed-up\n\n### Added\n\n- Old feature\n");
@@ -319,7 +319,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_the_title_type_gets_no_entry(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'docs: fix a typo'));
@@ -328,7 +328,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_the_title_type_is_unknown(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest([], 'wip: add dark mode'));
@@ -337,7 +337,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_a_merged_pull_request_has_the_skip_label(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['bug', 'Skip-Changelog'], 'feat: add a thing'));
@@ -346,7 +346,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_passes_an_open_pull_request_whose_label_maps_to_a_section(): void
     {
         $exitCode = $this->runAction($this->openPullRequest(['documentation', 'bug']));
@@ -355,7 +355,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_passes_an_open_pull_request_whose_title_type_maps_to_a_section(): void
     {
         $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'feat(action): add a thing'));
@@ -364,7 +364,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_passes_an_open_pull_request_whose_title_type_gets_no_entry(): void
     {
         $exitCode = $this->runAction($this->openPullRequest([], 'docs: fix a typo'));
@@ -373,7 +373,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_passes_an_open_pull_request_with_the_skip_label(): void
     {
         $exitCode = $this->runAction($this->openPullRequest(['skip-changelog']));
@@ -382,7 +382,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_fails_an_open_pull_request_when_neither_a_label_nor_the_title_maps_to_a_section(): void
     {
         $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'wip: add dark mode'));
@@ -397,7 +397,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_checks_an_open_pull_request_against_the_given_label_map(): void
     {
         $passingExitCode = $this->runAction($this->openPullRequest(['kind/feature']), ['LABELS' => "kind/feature: Added\nkind/bug: Fixed"]);
@@ -409,7 +409,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_maps_labels_to_sections_with_the_given_map(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement', 'kind/security']), ['LABELS' => "kind/security: Security\n"]);
@@ -419,7 +419,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Security", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_refuses_a_label_map_it_cannot_read(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['LABELS' => 'kind/security']);
@@ -428,7 +428,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_takes_the_section_and_entry_from_the_inputs_over_the_pull_request(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation']), [
@@ -441,7 +441,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Changed\n\n- Rework the settings page ([#43](https://github.com/acme/app/pull/43))\n", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_the_entry_from_the_inputs_outside_a_pull_request(): void
     {
         $exitCode = $this->runAction([], ['SECTION' => 'Fixed', 'ENTRY_TEXT' => 'Fix the login form']);
@@ -450,7 +450,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("### Fixed\n\n- Fix the login form\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_refuses_to_add_an_entry_without_its_text_outside_a_pull_request(): void
     {
         $exitCode = $this->runAction([], ['SECTION' => 'Fixed']);
@@ -459,7 +459,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_marks_the_unreleased_changes_as_released_when_a_release_is_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
@@ -471,7 +471,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_dates_the_release_heading_with_the_utc_day_the_release_was_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0', publishedAt: '2026-03-02T01:30:00+02:00'));
@@ -480,7 +480,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-03-01\n", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_dates_the_release_heading_with_the_utc_day_of_the_run_when_the_event_has_no_publish_time(): void
     {
         $heading = "\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - ";
@@ -496,7 +496,7 @@ class ChangelogActionTest extends TestCase
         ));
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_release_heading_to_the_given_release_link(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0'), ['RELEASE_LINK' => 'https://github.com/acme/app/compare/v1.2.0...v1.3.0']);
@@ -505,7 +505,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/compare/v1.2.0...v1.3.0) - ", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_links_the_release_heading_through_a_link_reference_when_the_changelog_ends_in_them(): void
     {
         file_put_contents($this->changelog, $this->loadFixture('keep-a-changelog.md'));
@@ -519,7 +519,7 @@ class ChangelogActionTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_it_already_holds_the_release(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('1.2.0'));
@@ -528,11 +528,8 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider releasesWrittenWithoutAPatchVersion
-     */
+    #[Test]
+    #[DataProvider('releasesWrittenWithoutAPatchVersion')]
     public function it_leaves_the_changelog_alone_when_it_already_holds_the_release_without_a_patch_version(string $heading, string $tag): void
     {
         $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Existing entry\n\n\n## $heading - 2026-10-02\n\n### Fixed\n\n- Old fix\n";
@@ -556,7 +553,7 @@ class ChangelogActionTest extends TestCase
         ];
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_a_release_lower_than_the_latest_is_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.1.5'));
@@ -566,7 +563,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame('Release [v1.1.5] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_a_release_lower_than_a_version_below_the_top_heading_is_published(): void
     {
         $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Trunk feature for 2.1\n\n\n## v1.2.5 - 2026-11-20\n\n### Fixed\n\n- Backported fix\n\n\n## v2.0.0 - 2026-11-01\n\n### Added\n\n- New entry\n";
@@ -579,7 +576,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame('Release [v1.2.6] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
     }
 
-    /** @test */
+    #[Test]
     public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true));
@@ -588,7 +585,7 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_marks_a_pre_release_when_pre_releases_are_turned_on(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true), ['PRERELEASES' => 'true']);
@@ -597,7 +594,7 @@ class ChangelogActionTest extends TestCase
         $this->assertStringContainsString("## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - ", file_get_contents($this->changelog));
     }
 
-    /** @test */
+    #[Test]
     public function it_refuses_a_release_that_is_not_a_version(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('nightly'));

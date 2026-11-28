@@ -3,11 +3,12 @@
 namespace ClaudioDekker\ChangelogUpdater\Tests\Components;
 
 use ClaudioDekker\ChangelogUpdater\Components\Anchor;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class AnchorTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_parses_github_pull_requests(): void
     {
         $anchor = Anchor::make('https://github.com/laravel/framework/pull/46137');
@@ -18,7 +19,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_parses_github_issues(): void
     {
         $anchor = Anchor::make('https://github.com/laravel/framework/issues/117');
@@ -29,7 +30,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_trims_https_from_the_beginning_of_urls(): void
     {
         $anchor = Anchor::make('https://google.com/laravel/framework/pull/46137');
@@ -40,7 +41,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_trims_http_from_the_beginning_of_urls(): void
     {
         $anchor = Anchor::make('http://google.com/laravel/framework/pull/46137');
@@ -51,7 +52,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_trims_www_from_the_beginning_of_urls(): void
     {
         $anchorA = Anchor::make('https://www.google.com/laravel/framework/pull/46137');
@@ -72,7 +73,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function the_label_can_be_customized(): void
     {
         $anchorA = Anchor::make('https://github.com/laravel/framework/compare/v10.6.0...v10.6.1', 'Compare');
@@ -90,7 +91,7 @@ class AnchorTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_becomes_an_empty_string_when_the_href_is_empty(): void
     {
         $this->assertSame('', (string) Anchor::make());

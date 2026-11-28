@@ -3,14 +3,13 @@
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
 use ClaudioDekker\ChangelogUpdater\ChangelogParser;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 class ChangelogParserTest extends TestCase
 {
-    /**
-     * @test
-     *
-     * @dataProvider fixtures
-     */
+    #[Test]
+    #[DataProvider('fixtures')]
     public function it_parses_the_changelog(string $fixture): void
     {
         $changelog = $this->loadFixture($fixture);
@@ -22,7 +21,10 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    protected function fixtures(): array
+    /**
+     * Get the fixtures that are read and written back unchanged.
+     */
+    public static function fixtures(): array
     {
         return [
             ['empty-changelog-default-title-default-description-unreleased-header.md'],
@@ -35,7 +37,7 @@ class ChangelogParserTest extends TestCase
         ];
     }
 
-    /** @test */
+    #[Test]
     public function it_parses_a_changelog_without_any_releases(): void
     {
         $this->assertSame(
@@ -44,11 +46,8 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider emptyChangelogs
-     */
+    #[Test]
+    #[DataProvider('emptyChangelogs')]
     public function it_gives_an_empty_changelog_the_default_title_and_description(string $contents): void
     {
         $changelog = ChangelogParser::parse($contents);
@@ -59,7 +58,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_keeps_a_section_heading_without_entries(): void
     {
         $contents = "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n- New fix\n\n\n## v1.0.0 - 2025-01-01\n\n### Removed\n\n### Security\n";
@@ -69,7 +68,7 @@ class ChangelogParserTest extends TestCase
         $this->assertSame($contents, (string) $changelog);
     }
 
-    /** @test */
+    #[Test]
     public function it_joins_the_section_headings_of_a_release_that_differ_only_in_case(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### added\n\n- First entry\n\n### Added\n\n- Second entry\n");
@@ -84,7 +83,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_skips_the_blank_lines_the_changelog_opens_with(): void
     {
         $changelog = ChangelogParser::parse("\n\n\n# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
@@ -98,7 +97,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_the_releases_of_a_changelog_that_opens_with_blank_lines_and_no_title(): void
     {
         $changelog = ChangelogParser::parse("\n\n## Unreleased\n\n### Added\n\n- New entry\n");
@@ -115,7 +114,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_a_changelog_that_starts_with_a_byte_order_mark(): void
     {
         $changelog = ChangelogParser::parse("\u{FEFF}# Release notes\n\n## Unreleased\n\n### Added\n\n- New entry\n");
@@ -129,7 +128,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_a_title_underlined_with_equals_signs_as_the_title(): void
     {
         $changelog = ChangelogParser::parse("Release notes\n=============\n\nEvery change to this project.\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
@@ -147,11 +146,8 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider changelogsWithoutTitle
-     */
+    #[Test]
+    #[DataProvider('changelogsWithoutTitle')]
     public function it_keeps_the_lines_before_the_first_release_as_the_description_under_the_default_title(string $header): void
     {
         $changelog = ChangelogParser::parse($header."\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
@@ -169,7 +165,7 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_reads_a_release_description_after_several_blank_lines(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.0.0 - 2025-01-01\n\n\n\nThe first release.\n\n### Added\n\n- First entry\n");

@@ -4,11 +4,12 @@ namespace ClaudioDekker\ChangelogUpdater\Tests\Components;
 
 use ClaudioDekker\ChangelogUpdater\Components\Anchor;
 use ClaudioDekker\ChangelogUpdater\Components\Entry;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class EntryTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_formats_the_entry(): void
     {
         $entry = Entry::make(
@@ -22,7 +23,7 @@ class EntryTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_accepts_anchor_instances(): void
     {
         $entry = Entry::make(
@@ -36,7 +37,7 @@ class EntryTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function the_url_is_optional(): void
     {
         $entry = Entry::make('Fix Expression string casting');
@@ -47,7 +48,7 @@ class EntryTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function it_trims_extra_spaces_from_the_title(): void
     {
         $entryA = Entry::make('Fix Expression string casting  ');
