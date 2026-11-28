@@ -13,6 +13,11 @@ $title = $argv[3];
 $link = ! empty($argv[4]) ? $argv[4] : null;
 $position = ! empty($argv[5]) ? $argv[5] : 'bottom';
 
+if (! in_array($position, ['bottom', 'top'], true)) {
+    echo "Unknown entry position [$position]. Use [top] or [bottom].";
+    exit(1);
+}
+
 if (! file_exists($file)) {
     echo 'Provided changelog is empty';
     exit(1);

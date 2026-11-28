@@ -51,6 +51,15 @@ class ActionTest extends TestCase
         );
     }
 
+    /** @test */
+    public function it_refuses_an_unknown_position_and_leaves_the_changelog_alone(): void
+    {
+        $exitCode = $this->runAction('Added', 'New entry', 'https://github.com/acme/app/pull/42', 'middle');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame("# Changelog\n\n## Unreleased\n\n### Added\n\n- Existing entry\n", file_get_contents($this->changelog));
+    }
+
     /**
      * Run the action against the changelog and get its exit code.
      */
