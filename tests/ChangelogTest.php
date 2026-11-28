@@ -264,6 +264,48 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_writes_the_version_as_tagged_when_the_changelog_holds_no_release_yet(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.0.0...HEAD\n");
+
+        $changelog->cutVersion('v0.1.0', 'https://github.com/acme/app/releases/tag/v0.1.0', '2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [v0.1.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- First entry\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n".
+            "[v0.1.0]: https://github.com/acme/app/compare/v0.0.0...v0.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_moves_the_unreleased_comparison_on_whatever_the_case_of_its_label(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[Unreleased]: https://github.com/acme/app/compare/1.1.0...HEAD\n[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n");
+
+        $changelog->cutVersion('1.2.0', 'https://github.com/acme/app/releases/tag/1.2.0', '2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[Unreleased]: https://github.com/acme/app/compare/1.2.0...HEAD\n".
+            "[1.2.0]: https://github.com/acme/app/compare/1.1.0...1.2.0\n".
+            "[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_links_the_version_heading_inline_when_the_changelog_has_no_link_references(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
