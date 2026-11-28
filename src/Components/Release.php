@@ -49,6 +49,19 @@ class Release implements Stringable
         return $this;
     }
 
+    /**
+     * Get the version the release's title names, without its "v" prefix.
+     */
+    public function version(): string
+    {
+        return Str::of($this->title)
+            ->ltrim('[')
+            ->ltrim('vV')
+            ->before(']')
+            ->before(' ')
+            ->toString();
+    }
+
     public function section(string $search): Section
     {
         $normalized = Str::title($search);

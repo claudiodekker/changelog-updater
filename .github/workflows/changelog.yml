@@ -1,0 +1,47 @@
+name: Update Changelog
+
+on:
+  pull_request_target:
+    types:
+      - closed
+  release:
+    types:
+      - published
+
+jobs:
+  update-changelog:
+    name: Update Changelog
+    runs-on: ubuntu-latest
+    if: github.event_name == 'release' || github.event.pull_request.merged == true
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Find the previous release
+        id: previous
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: echo "tag=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^")" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: composer install --no-dev --no-interaction --no-progress
+
+      - name: Update CHANGELOG.md
+        env:
+          INPUT_RELEASE_LINK: ${{ github.event_name == 'release' && format('{0}/{1}/compare/{2}...{3}', github.server_url, github.repository, steps.previous.outputs.tag, github.event.release.tag_name) || '' }}
+        run: php changelog.php
+
+      - name: Commit updated CHANGELOG
+        uses: stefanzweifel/git-auto-commit-action@v4
+        with:
+          branch: ${{ github.event.repository.default_branch }}
+          commit_message: "${{ github.event_name == 'release' && format('Update CHANGELOG.md for {0}', github.event.release.tag_name) || format('Update Changelog.md with changes from PR #{0}', github.event.pull_request.number) }}"
+          file_pattern: CHANGELOG.md

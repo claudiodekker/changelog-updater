@@ -1,0 +1,275 @@
+<?php
+
+namespace ClaudioDekker\ChangelogUpdater\Tests;
+
+class ChangelogActionTest extends TestCase
+{
+    /**
+     * The changelog the action starts from.
+     */
+    protected const CHANGELOG = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Existing entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n";
+
+    /**
+     * The path of the changelog file the action updates.
+     */
+    protected string $changelog;
+
+    /**
+     * Write the changelog the action starts from.
+     */
+    protected function setUp(): void
+    {
+        $this->changelog = tempnam(sys_get_temp_dir(), 'changelog');
+
+        file_put_contents($this->changelog, static::CHANGELOG);
+    }
+
+    /**
+     * Remove the changelog file.
+     */
+    protected function tearDown(): void
+    {
+        unlink($this->changelog);
+    }
+
+    /** @test */
+    public function it_adds_a_merged_pull_request_to_the_section_of_its_label(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['documentation', 'bug']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- Existing entry\n\n".
+            "### Fixed\n\n".
+            "- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_adds_the_entry_to_the_top_of_its_section_when_the_position_is_top(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'top']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n- Existing entry\n", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_refuses_an_unknown_position(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'middle']);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_the_pull_request_was_closed_without_merging(): void
+    {
+        $event = $this->mergedPullRequest(['enhancement']);
+        $event['pull_request']['merged'] = false;
+
+        $exitCode = $this->runAction($event);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_no_label_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['documentation']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_maps_labels_to_sections_with_the_given_map(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['enhancement', 'kind/security']), ['LABELS' => "kind/security: Security\n"]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Security\n\n- Add dark mode ([#42](https://github.com/acme/app/pull/42))\n", file_get_contents($this->changelog));
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Security", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_refuses_a_label_map_it_cannot_read(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['LABELS' => 'kind/security']);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_takes_the_section_and_entry_from_the_inputs_over_the_pull_request(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['documentation']), [
+            'SECTION' => 'changed',
+            'ENTRY_TEXT' => 'Rework the settings page',
+            'ENTRY_LINK' => 'https://github.com/acme/app/pull/43',
+        ]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Changed\n\n- Rework the settings page ([#43](https://github.com/acme/app/pull/43))\n", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_adds_the_entry_from_the_inputs_outside_a_pull_request(): void
+    {
+        $exitCode = $this->runAction([], ['SECTION' => 'Fixed', 'ENTRY_TEXT' => 'Fix the login form']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Fixed\n\n- Fix the login form\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_refuses_to_add_an_entry_without_its_text_outside_a_pull_request(): void
+    {
+        $exitCode = $this->runAction([], ['SECTION' => 'Fixed']);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_marks_the_unreleased_changes_as_released_when_a_release_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertMatchesRegularExpression(
+            '/^# Changelog\n\n## Unreleased\n\n\n## \[v1\.3\.0\]\(https:\/\/github\.com\/acme\/app\/releases\/tag\/v1\.3\.0\) - \d{4}-\d{2}-\d{2}\n\n### Added\n\n- Existing entry\n\n\n## v1\.2\.0 - 2025-08-12\n/',
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_links_the_release_heading_to_the_given_release_link(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'), ['RELEASE_LINK' => 'https://github.com/acme/app/compare/v1.2.0...v1.3.0']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/compare/v1.2.0...v1.3.0) - ", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_it_already_holds_the_release(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('1.2.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_marks_a_pre_release_when_pre_releases_are_turned_on(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true), ['PRERELEASES' => 'true']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - ", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_refuses_a_release_that_is_not_a_version(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('nightly'));
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /**
+     * Get the event of a merged pull request with the given labels.
+     *
+     * @param  list<string>  $labels
+     * @return array<string, mixed>
+     */
+    protected function mergedPullRequest(array $labels): array
+    {
+        return [
+            'action' => 'closed',
+            'number' => 42,
+            'pull_request' => [
+                'html_url' => 'https://github.com/acme/app/pull/42',
+                'labels' => array_map(fn (string $label) => ['name' => $label], $labels),
+                'merged' => true,
+                'title' => 'Add dark mode',
+            ],
+        ];
+    }
+
+    /**
+     * Get the event of a published release, or pre-release, with the given tag.
+     *
+     * @return array<string, mixed>
+     */
+    protected function publishedRelease(string $tag, bool $prerelease = false): array
+    {
+        return [
+            'action' => 'published',
+            'release' => [
+                'html_url' => "https://github.com/acme/app/releases/tag/$tag",
+                'prerelease' => $prerelease,
+                'tag_name' => $tag,
+            ],
+        ];
+    }
+
+    /**
+     * Run the action for the given event and inputs, and get its exit code.
+     *
+     * @param  array<string, mixed>  $event
+     * @param  array<string, string>  $inputs
+     */
+    protected function runAction(array $event, array $inputs = []): int
+    {
+        $eventFile = tempnam(sys_get_temp_dir(), 'event');
+
+        file_put_contents($eventFile, json_encode($event, JSON_THROW_ON_ERROR));
+
+        $env = ['GITHUB_EVENT_PATH' => $eventFile, 'INPUT_FILE' => $this->changelog];
+
+        foreach ($inputs as $name => $value) {
+            $env['INPUT_'.$name] = $value;
+        }
+
+        $output = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+
+        $process = proc_open(
+            [PHP_BINARY, __DIR__.'/../changelog.php'],
+            $output,
+            $pipes,
+            null,
+            $env,
+        );
+
+        stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[2]);
+
+        $exitCode = proc_close($process);
+
+        unlink($eventFile);
+
+        return $exitCode;
+    }
+}
