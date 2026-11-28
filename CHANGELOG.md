@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Write the default title and description into an empty changelog ([#20](https://github.com/claudiodekker/changelog-updater/pull/20))
 - Add a pull request's entry only on the event that closes it ([#28](https://github.com/claudiodekker/changelog-updater/pull/28))
 - Recognise two-part versions, and start comparing after a first release ([#29](https://github.com/claudiodekker/changelog-updater/pull/29))
+- Read changelogs with empty sections, leading blank lines or no title ([#31](https://github.com/claudiodekker/changelog-updater/pull/31))
 
 
 ## [v2.0.0](https://github.com/claudiodekker/changelog-updater/compare/v1.3.0...v2.0.0) - 2026-11-28
