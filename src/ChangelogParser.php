@@ -13,9 +13,12 @@ class ChangelogParser
 {
     protected array $lines;
 
+    /**
+     * Create a parser for the given changelog contents, which hold no lines when they are blank.
+     */
     public function __construct(string $content)
     {
-        $this->lines = explode("\n", $content);
+        $this->lines = trim($content) === '' ? [] : explode("\n", $content);
     }
 
     public static function parse(string $contents): Changelog
