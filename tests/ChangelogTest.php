@@ -299,6 +299,39 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_starts_comparing_the_unreleased_changes_with_the_first_release(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/commits/HEAD\n");
+
+        $changelog->cutVersion(
+            tag: 'v1.0.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.0.0',
+            date: '2026-11-28',
+        );
+        $changelog->unreleased()->section('Fixed')->addEntry('Second entry');
+        $changelog->cutVersion(
+            tag: 'v1.1.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.1.0',
+            date: '2026-12-05',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [v1.1.0] - 2026-12-05\n\n".
+            "### Fixed\n\n".
+            "- Second entry\n\n\n".
+            "## [v1.0.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- First entry\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/v1.1.0...HEAD\n".
+            "[v1.1.0]: https://github.com/acme/app/compare/v1.0.0...v1.1.0\n".
+            "[v1.0.0]: https://github.com/acme/app/releases/tag/v1.0.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_moves_the_unreleased_comparison_on_whatever_the_case_of_its_label(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[Unreleased]: https://github.com/acme/app/compare/1.1.0...HEAD\n[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n");
