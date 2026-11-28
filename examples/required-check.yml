@@ -14,7 +14,8 @@
 #    default branch and add deploy keys to the bypass list, and to that of any
 #    other ruleset that blocks pushes to it. That lets every write deploy key
 #    through, so keep this one the only one. A classic branch protection rule
-#    cannot let a deploy key through, so remove the check from one if you have it.
+#    cannot let a deploy key through, so if one requires the check or blocks
+#    pushes to your default branch, move those settings into the ruleset.
 
 name: Changelog
 
