@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Take the changelog section from Conventional Commits titles, and write only Keep a Changelog sections ([#17](https://github.com/claudiodekker/changelog-updater/pull/17))
+- Update the link references when a release is published ([#21](https://github.com/claudiodekker/changelog-updater/pull/21))
 
 ### Fixed
 
