@@ -15,6 +15,8 @@ class LinkReferences implements Stringable
     protected array $references;
 
     /**
+     * Create a new link references instance.
+     *
      * @param  array<string, string>  $references
      */
     protected function __construct(array $references)
