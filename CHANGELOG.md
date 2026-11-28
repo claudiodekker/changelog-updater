@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+
+## [v2.0.0](https://github.com/claudiodekker/changelog-updater/compare/v1.3.0...v2.0.0) - 2026-11-28
+
 ### Added
 
-- feat: add PHP 8.5 support ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
-- feat: one action for merged pull requests and releases ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
+- Add PHP 8.5 Support ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
+- Take the section, text and link of an entry from the merged pull request, so a workflow needs a single step ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
+- Mark the unreleased changes as released when a release is published ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
+
+### Fixed
+
+- Fix the Docker image build on PHP 8.5 ([#13](https://github.com/claudiodekker/changelog-updater/pull/13))
+
+### Changed
+
+- The action now commits and pushes the changelog itself. Remove your own commit step, or set `commit: false` to keep it ([#14](https://github.com/claudiodekker/changelog-updater/pull/14))
 
 
 ## [v1.3.0](https://github.com/claudiodekker/changelog-updater/compare/v1.2.0...v1.3.0) - 2026-11-28
