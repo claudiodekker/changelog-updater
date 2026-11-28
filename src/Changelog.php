@@ -146,7 +146,6 @@ class Changelog implements Stringable
     protected function linksVersionsThroughReferences(): bool
     {
         $latest = $this->releases->first();
-
         if (! $latest) {
             return $this->linkReferences->hasUnreleased();
         }
@@ -160,7 +159,6 @@ class Changelog implements Stringable
     protected function versionLabel(string $tag): string
     {
         $latest = $this->releases->first();
-
         if (! $latest) {
             return $tag;
         }

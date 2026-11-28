@@ -75,7 +75,6 @@ class ChangelogParser
 
         while ($this->lines !== []) {
             $line = trim(end($this->lines));
-
             if ($line === '') {
                 array_pop($this->lines);
 
