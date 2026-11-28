@@ -209,6 +209,24 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_separates_a_release_without_entries_from_the_next_release_by_two_blank_lines(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $changelog->cutRelease('v1.2.1 - 2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## v1.2.1 - 2026-11-28\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_releases_a_version_through_its_link_reference_and_moves_the_unreleased_comparison_on(): void
     {
         $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
