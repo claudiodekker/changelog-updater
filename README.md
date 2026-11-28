@@ -154,9 +154,9 @@ On an open pull request the action changes nothing. It passes when one of its la
 
 A required check also blocks the action's own changelog push after a merge, so the push has to use a deploy key that the rule lets through:
 
-1. Create a key pair with `ssh-keygen -t ed25519 -N '' -f changelog-key`. Under Settings → Deploy keys, add `changelog-key.pub` with write access, and under Settings → Secrets and variables → Actions, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`.
+1. Create a key pair with `ssh-keygen -t ed25519 -N '' -f changelog-key`. Under Settings → Deploy keys, add `changelog-key.pub` with write access, and under Settings → Secrets and variables → Actions, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`. Then delete both files.
 2. Replace the workflow from Setup with the one below.
-3. Under Settings → Rules → Rulesets, add a ruleset for your default branch that requires the `changelog` check, and add deploy keys to its bypass list. A classic branch protection rule cannot let a deploy key through, so remove the check from one if you have it.
+3. Under Settings → Rules → Rulesets, add a ruleset for your default branch that requires the `changelog` check, and add deploy keys to its bypass list, which lets every write deploy key through, so keep this the only one. A classic branch protection rule cannot let a deploy key through, so remove the check from one if you have it.
 
 ```yaml
 name: Changelog
