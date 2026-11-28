@@ -27,6 +27,11 @@ class ChangelogParser
         return (new static($contents))->process();
     }
 
+    /**
+     * Take the next chunk of lines, up to a line that starts with the given prefix, off the buffer.
+     *
+     * The chunk is empty when only blank lines remain.
+     */
     protected function extract(array &$buffer, string $until): array
     {
         $startOffset = null;
@@ -45,7 +50,11 @@ class ChangelogParser
             }
         }
 
-        return array_splice($buffer, $startOffset ?? 0);
+        if ($startOffset === null) {
+            return [];
+        }
+
+        return array_splice($buffer, $startOffset);
     }
 
     public function process(): Changelog

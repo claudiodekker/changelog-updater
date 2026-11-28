@@ -41,10 +41,10 @@ class SectionTest extends TestCase
     }
 
     /** @test */
-    public function it_becomes_an_empty_string_when_there_are_no_entries(): void
+    public function it_becomes_its_heading_alone_when_there_are_no_entries(): void
     {
         $section = Section::make('Added');
 
-        $this->assertSame('', (string) $section);
+        $this->assertSame("### Added\n", (string) $section);
     }
 }
