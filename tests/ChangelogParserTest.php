@@ -58,7 +58,10 @@ class ChangelogParserTest extends TestCase
         );
     }
 
-    protected function emptyChangelogs(): array
+    /**
+     * Get the changelog contents that hold no title or description.
+     */
+    public static function emptyChangelogs(): array
     {
         return [
             'an empty string' => [''],
