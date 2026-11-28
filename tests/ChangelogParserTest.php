@@ -59,6 +59,16 @@ class ChangelogParserTest extends TestCase
         );
     }
 
+    /** @test */
+    public function it_keeps_a_section_heading_without_entries(): void
+    {
+        $contents = "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n- New fix\n\n\n## v1.0.0 - 2025-01-01\n\n### Removed\n\n### Security\n";
+
+        $changelog = ChangelogParser::parse($contents);
+
+        $this->assertSame($contents, (string) $changelog);
+    }
+
     /**
      * Get the changelog contents that hold no title or description.
      */
