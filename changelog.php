@@ -55,7 +55,7 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 
     $pullRequestTitle = $pullRequest['title'] ?? null;
     $conventionalTitle = $pullRequestTitle ? ConventionalTitle::parse($pullRequestTitle) : null;
-    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->description() ?? $pullRequestTitle;
+    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->entry() ?? $pullRequestTitle;
 
     if (! $title) {
         finish('There is no entry to add. Run the action on a pull request, or set [entry-text].', 1);
@@ -107,9 +107,9 @@ function checkPullRequest(array $pullRequest): never
 }
 
 /**
- * Move the changelog's unreleased changes under a heading for the published release.
+ * Move the changelog's unreleased changes under a heading for the published release, dated the day it was published.
  *
- * @param  array{tag_name: string, html_url: string, prerelease: bool}  $release
+ * @param  array{tag_name: string, html_url: string, prerelease: bool, published_at?: string|null}  $release
  */
 function cutRelease(Changelog $changelog, array $release): void
 {
@@ -129,9 +129,14 @@ function cutRelease(Changelog $changelog, array $release): void
         finish("The changelog already holds release [$version], so it is left alone.", 0);
     }
 
+    if ($changelog->isLowerThanLatestRelease($version)) {
+        finish("Release [$version] is lower than the latest release in the changelog, so the changelog is left alone.", 0);
+    }
+
     $link = input('RELEASE_LINK') ?? $release['html_url'];
 
-    $date = gmdate('Y-m-d');
+    $publishedAt = new DateTimeImmutable($release['published_at'] ?? 'now');
+    $date = $publishedAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d');
 
     $changelog->cutVersion(tag: $version, releaseLink: $link, date: $date);
 }
