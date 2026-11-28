@@ -2,6 +2,8 @@
 
 namespace ClaudioDekker\ChangelogUpdater\Components;
 
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Stringable;
 
@@ -75,13 +77,10 @@ class LinkReferences implements Stringable
      */
     protected function unreleasedLabel(): ?string
     {
-        foreach (array_keys($this->references) as $label) {
-            if (Str::lower($label) === 'unreleased') {
-                return $label;
-            }
-        }
-
-        return null;
+        return Arr::first(
+            array_keys($this->references),
+            fn (string $label) => Str::lower($label) === 'unreleased',
+        );
     }
 
     /**
@@ -103,12 +102,8 @@ class LinkReferences implements Stringable
      */
     public function __toString(): string
     {
-        $lines = [];
-
-        foreach ($this->references as $label => $url) {
-            $lines[] = "[$label]: $url";
-        }
-
-        return implode("\n", $lines);
+        return Collection::make($this->references)
+            ->map(fn (string $url, string $label) => "[$label]: $url")
+            ->implode("\n");
     }
 }
