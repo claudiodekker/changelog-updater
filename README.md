@@ -208,11 +208,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: changelog
+          path: ${{ runner.temp }}/changelog
       - env:
           BRANCH: ${{ github.event.repository.default_branch }}
           COMMIT: ${{ needs.changelog.outputs.commit }}
         run: |
           test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "$BRANCH moved since the changelog was written."; exit 1; }
+          cp "$RUNNER_TEMP/changelog/CHANGELOG.md" CHANGELOG.md
           git diff --quiet -- CHANGELOG.md && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -221,7 +223,7 @@ jobs:
           git push origin "HEAD:refs/heads/$BRANCH"
 ```
 
-The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. The second job checks out the default branch itself and pushes only when it is still the commit the first job worked on, so neither a branch that moved in between nor anything running in the first job can choose what lands on it.
+The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. The second job checks out the default branch itself and pushes only when it is still the commit the first job worked on, and takes nothing from the first job but `CHANGELOG.md`, so neither a branch that moved in between nor anything running in the first job can choose what lands on it. Anyone with write access to your repository can read its secrets, so in a repository with other collaborators, keep the key in an environment that only your default branch and release tags can use.
 
 ### Branches that take no direct pushes
 
