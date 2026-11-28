@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - fix(docker): publish images only for version tags ([#15](https://github.com/claudiodekker/changelog-updater/pull/15))
 - Write the default title and description into an empty changelog ([#20](https://github.com/claudiodekker/changelog-updater/pull/20))
+- Add a pull request's entry only on the event that closes it ([#28](https://github.com/claudiodekker/changelog-updater/pull/28))
 
 
 ## [v2.0.0](https://github.com/claudiodekker/changelog-updater/compare/v1.3.0...v2.0.0) - 2026-11-28
