@@ -82,7 +82,7 @@ To use your own labels, give the action a map of `label: Section` pairs, one per
 
 ## Releases
 
-A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A tag that is not a version, such as `nightly`, fails the step.
+A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A release whose version is lower than the latest release in the changelog, such as `v1.2.5` published from a maintenance branch after `v2.0.0`, also leaves it alone, so the entries under "Unreleased" stay for the next release on the default branch. A tag that is not a version, such as `nightly`, fails the step.
 
 A changelog that links its version headings through link references at the end of the file, as the [Keep a Changelog example](https://keepachangelog.com/en/1.1.0/) does, keeps them. The new heading links through a new reference instead, and the version is written the way the headings before it write theirs, with or without a leading `v`. When `[unreleased]` compares the previous tag with `HEAD`, the new reference compares the previous tag with the new one, and `[unreleased]` moves on to the new tag. Publishing `v1.4.0` turns this:
 

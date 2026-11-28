@@ -129,6 +129,10 @@ function cutRelease(Changelog $changelog, array $release): void
         finish("The changelog already holds release [$version], so it is left alone.", 0);
     }
 
+    if ($changelog->isLowerThanLatestRelease($version)) {
+        finish("Release [$version] is lower than the latest release in the changelog, so the changelog is left alone.", 0);
+    }
+
     $link = input('RELEASE_LINK') ?? $release['html_url'];
 
     $date = gmdate('Y-m-d');

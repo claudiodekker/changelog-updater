@@ -417,4 +417,25 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->hasRelease('v1.3.0'));
         $this->assertFalse($changelog->hasRelease('1.2.1'));
     }
+
+    /** @test */
+    public function it_determines_if_a_version_is_lower_than_its_latest_release(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [v2.0.0](https://github.com/acme/app/releases/tag/v2.0.0) - 2026-11-01\n\n### Added\n\n- New entry\n\n\n## 1.2.10 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $this->assertTrue($changelog->isLowerThanLatestRelease('v1.2.11'));
+        $this->assertTrue($changelog->isLowerThanLatestRelease('2.0.0-beta.1'));
+        $this->assertFalse($changelog->isLowerThanLatestRelease('v2.0.1'));
+        $this->assertFalse($changelog->isLowerThanLatestRelease('v2.0.0'));
+    }
+
+    /** @test */
+    public function it_counts_no_version_as_lower_when_its_latest_release_is_not_a_version(): void
+    {
+        $withoutReleases = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
+        $withNightly = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## Nightly - 2026-11-01\n\n### Added\n\n- New entry\n");
+
+        $this->assertFalse($withoutReleases->isLowerThanLatestRelease('v0.0.1'));
+        $this->assertFalse($withNightly->isLowerThanLatestRelease('v0.0.1'));
+    }
 }

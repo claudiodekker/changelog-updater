@@ -8,6 +8,7 @@ use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Exceptions\ReleaseNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use PharIo\Version\InvalidVersionException;
 use PharIo\Version\Version;
 use Stringable;
 
@@ -106,6 +107,29 @@ class Changelog implements Stringable
         $version = (new Version($version))->getVersionString();
 
         return $this->releases->contains(fn (Release $release) => $release->version() === $version);
+    }
+
+    /**
+     * Determine if the given version is lower than the version of the changelog's latest release.
+     *
+     * @throws \PharIo\Version\InvalidVersionException
+     */
+    public function isLowerThanLatestRelease(string $version): bool
+    {
+        $version = new Version($version);
+
+        $latest = $this->releases->first();
+        if (! $latest) {
+            return false;
+        }
+
+        try {
+            $latestVersion = new Version($latest->version());
+        } catch (InvalidVersionException) {
+            return false;
+        }
+
+        return $latestVersion->isGreaterThan($version);
     }
 
     /**

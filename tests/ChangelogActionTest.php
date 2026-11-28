@@ -426,6 +426,16 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_leaves_the_changelog_alone_when_a_release_lower_than_the_latest_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.1.5'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+        $this->assertSame('Release [v1.1.5] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
+    }
+
+    /** @test */
     public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true));
