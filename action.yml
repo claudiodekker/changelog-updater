@@ -10,13 +10,13 @@ inputs:
     description: 'The changelog file'
   section:
     required: false
-    description: 'The changelog section to add the entry to. Defaults to the section of the pull request''s first mapped label'
+    description: 'Kept for v1 workflows. The changelog section to add the entry to, instead of the section of the pull request''s first mapped label'
   entry-text:
     required: false
-    description: 'The entry to add. Defaults to the pull request''s title'
+    description: 'Kept for v1 workflows. The entry to add, instead of the pull request''s title'
   entry-link:
     required: false
-    description: 'The link to add to the entry. Defaults to the pull request''s URL'
+    description: 'Kept for v1 workflows. The link to add to the entry, instead of the pull request''s URL'
   entry-position:
     required: false
     default: 'bottom'

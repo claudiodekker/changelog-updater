@@ -86,9 +86,6 @@ Every input is optional.
 | `file`           | `./CHANGELOG.md`                              | The changelog file.                                                         |
 | `entry-position` | `bottom`                                      | Where a new entry goes in its section: `top` or `bottom`.                   |
 | `labels`         | The map above                                 | The labels that map to each section.                                        |
-| `section`        | The section of the pull request's labels      | The section to add the entry to.                                            |
-| `entry-text`     | The pull request's title                      | The text of the entry.                                                      |
-| `entry-link`     | The pull request's URL                        | The link after the entry.                                                   |
 | `release-link`   | The release's URL                             | The link on the release heading, such as a comparison with the last release. |
 | `commit`         | `true`                                        | Whether to commit and push the changelog. Set it to `false` to do it yourself. |
 
@@ -98,4 +95,6 @@ The action commits the release heading after the release is published, so the ta
 
 ### Upgrading from v1
 
-A v1 workflow that passes `section` and `entry-text` keeps working. The action now commits and pushes the changelog itself, so you can remove your commit step, or keep it and set `commit: false`. You can also replace the whole workflow with the one above, which maps the labels for you.
+A v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs are still read, and override the section, text and link the action would otherwise take from the pull request's labels, title and URL. The action now commits and pushes the changelog itself, so you can remove your commit step, or keep it and set `commit: false`.
+
+You can also replace the whole workflow with the one above. It maps the labels and reads the pull request for you, so it needs none of those inputs.
