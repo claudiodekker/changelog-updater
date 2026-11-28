@@ -152,13 +152,13 @@ On an open pull request the action changes nothing. It passes when one of its la
 
 ### Requiring the check before merging
 
-A ruleset or branch protection rule that requires the check also applies to pushes. The changelog commit the action pushes after a merge has no passing check of its own, so GitHub rejects it when it is pushed with the workflow's token. A deploy key can be let past the rule instead:
+A required check also applies to pushes. The changelog commit the action pushes after a merge has no passing check of its own, so GitHub rejects it when it is pushed with the workflow's token. A ruleset, unlike a classic branch protection rule, can let a deploy key past the check:
 
 1. Create a key pair: `ssh-keygen -t ed25519 -N '' -C changelog -f changelog-key`.
 2. Under Settings → Deploy keys, add `changelog-key.pub` and turn on "Allow write access".
 3. Under Settings → Secrets and variables → Actions, add the contents of `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`. Then delete both files.
-4. Under Settings → Rules → Rulesets, create a ruleset for your default branch with "Require status checks to pass" and the `changelog` check, which is listed once it has run on a pull request, and add deploy keys to its bypass list.
-5. Replace the workflow from Setup with this one:
+4. Replace the workflow from Setup with the one below.
+5. Under Settings → Rules → Rulesets, create a ruleset for your default branch with "Require status checks to pass" and the `changelog` check, which is listed once it has run on a pull request, and add deploy keys to its bypass list. If a classic branch protection rule under Settings → Branches already requires the check, remove the check from that rule, since a deploy key cannot be let past it.
 
 ```yaml
 name: Changelog
@@ -216,7 +216,8 @@ jobs:
           git diff --quiet -- CHANGELOG.md && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -am 'Update changelog'
+          git add CHANGELOG.md
+          git commit -m 'Update changelog'
           git push origin "HEAD:refs/heads/$BRANCH"
 ```
 
