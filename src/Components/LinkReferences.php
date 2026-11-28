@@ -71,7 +71,10 @@ class LinkReferences implements Stringable
 
             $releaseLink = "$compareUrl$previousTag...$tag";
             $this->references[$unreleasedLabel] = "$compareUrl$tag...HEAD";
-        } elseif ($unreleasedLabel && $repositoryUrl) {
+        } elseif ($unreleasedLabel
+            && $repositoryUrl
+            && ! $this->isComparison($this->references[$unreleasedLabel])
+        ) {
             $this->references[$unreleasedLabel] = "{$repositoryUrl}compare/$tag...HEAD";
         }
 
@@ -108,6 +111,14 @@ class LinkReferences implements Stringable
         }
 
         return [$matches[1], $matches[2]];
+    }
+
+    /**
+     * Determine if the given URL compares two revisions.
+     */
+    protected function isComparison(string $url): bool
+    {
+        return Str::contains($url, '/compare/');
     }
 
     /**
