@@ -132,7 +132,11 @@ The heading is committed after the release is published, so the tagged commit it
 
 ## Requiring a changelog entry
 
-To stop pull requests from merging without a place in the changelog, add the `pull_request` trigger to the same workflow:
+The action can also check pull requests while they are open, so each one gets a place in the changelog before it merges. Most repositories only need the first step. The second makes the check block merging, and the third covers a default branch that takes no direct pushes at all.
+
+### Checking pull requests
+
+Add the `pull_request` trigger to the workflow from Setup:
 
 ```yaml
 on:
@@ -144,7 +148,91 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request.
+On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Every pull request now shows the result, and merging is not blocked.
+
+### Requiring the check before merging
+
+A ruleset or branch protection rule that requires the check also applies to pushes. The changelog commit the action pushes after a merge has no passing check of its own, so GitHub rejects it when it is pushed with the workflow's token. A deploy key can be let past the rule instead:
+
+1. Create a key pair: `ssh-keygen -t ed25519 -N '' -C changelog -f changelog-key`.
+2. Under Settings → Deploy keys, add `changelog-key.pub` and turn on "Allow write access".
+3. Under Settings → Secrets and variables → Actions, add the contents of `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`. Then delete both files.
+4. Under Settings → Rules → Rulesets, create a ruleset for your default branch with "Require status checks to pass" and the `changelog` check, which is listed once it has run on a pull request, and add deploy keys to its bypass list.
+5. Replace the workflow from Setup with this one:
+
+```yaml
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, edited, labeled, unlabeled, reopened, synchronize]
+  pull_request_target:
+    types: [closed]
+  release:
+    types: [published]
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: claudiodekker/changelog-updater@v2
+        with:
+          commit: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: CHANGELOG.md
+
+  push:
+    needs: changelog
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.changelog.outputs.commit }}
+          ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: changelog
+      - env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git diff --quiet -- CHANGELOG.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am 'Update changelog'
+          git push origin "HEAD:refs/heads/$BRANCH"
+```
+
+The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. If the default branch moved between the two jobs, the push fails instead of overwriting the newer commit.
+
+### Branches that take no direct pushes
+
+When your default branch accepts no direct pushes at all, set `commit: false` and open a pull request with the change in a later step instead. That step needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
+
+```yaml
+      - uses: claudiodekker/changelog-updater@v2
+        with:
+          commit: false
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changelog
+          title: "chore: update changelog"
+```
 
 ## Configuration
 
@@ -156,19 +244,7 @@ Every input is optional.
 | `entry-position` | `bottom`         | Where a new entry goes in its section: `top` or `bottom`.                   |
 | `labels`         | The table above  | Your own labels, one `label: Section` pair per line.                        |
 | `prereleases`    | `false`          | Whether a published pre-release also gets a heading.                        |
-| `commit`         | `true`           | Whether the action commits and pushes the changelog. Set it to `false` to commit it in a later step yourself. |
-
-On a default branch that does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead. That step needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
-
-```yaml
-      - uses: claudiodekker/changelog-updater@v2
-        with:
-          commit: false
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: changelog
-          title: Update changelog
-```
+| `commit`         | `true`           | Whether the action commits and pushes the changelog. Set it to `false` to commit it in a later step yourself, as in [Requiring a changelog entry](#requiring-a-changelog-entry). |
 
 ## Upgrading from v1
 
