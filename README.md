@@ -64,7 +64,7 @@ A merged pull request's section comes from its labels or its title. A title in t
 | Security   | `security`                                                                   |                                                 |
 | No entry   | `skip-changelog`                                                             | `build`, `chore`, `ci`, `docs`, `style`, `test` |
 
-The entry's text is the title, without a Conventional Commits prefix and starting with a capital letter. A pull request that is closed without being merged, or that neither its labels nor its title place, leaves the changelog as it is. Sections are written in the order of the table.
+The entry's text is the title. When the title starts with one of the types in the table, that prefix is removed and the rest starts with a capital letter, whichever of the two placed it. A pull request that is closed without being merged, or that neither its labels nor its title place, leaves the changelog as it is. Sections are written in the order of the table, and any other section, from your own map or already in the file, comes after them in alphabetical order.
 
 To use your own labels, give the action a map of `label: Section` pairs, one per line. It replaces the labels in the table, while the title types and `skip-changelog` keep working:
 
@@ -96,7 +96,7 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when a label or the title has a row in the table above, `No entry` included, and fails otherwise, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request.
+On an open pull request the action changes nothing. It passes when a label, from the table or from your own `labels` map, or the title's type has a row in the table above, `No entry` included, and fails otherwise, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request.
 
 ## Configuration
 
