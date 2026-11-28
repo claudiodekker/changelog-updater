@@ -163,6 +163,33 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_writes_the_keep_a_changelog_sections_in_order_followed_by_other_sections_alphabetically(): void
+    {
+        file_put_contents($this->changelog, "# Changelog\n\n## Unreleased\n\n### Reverted\n\n- Old revert\n\n### Security\n\n- Old patch\n\n### Fixed\n\n- Old fix\n\n### Optimized\n\n- Old speed-up\n\n### Added\n\n- Old feature\n");
+
+        $exitCode = $this->runAction($this->mergedPullRequest(['change'], 'Rework the settings page'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- Old feature\n\n".
+            "### Changed\n\n".
+            "- Rework the settings page ([#42](https://github.com/acme/app/pull/42))\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "### Security\n\n".
+            "- Old patch\n\n".
+            "### Optimized\n\n".
+            "- Old speed-up\n\n".
+            "### Reverted\n\n".
+            "- Old revert\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
     public function it_leaves_the_changelog_alone_when_the_title_type_gets_no_entry(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'docs: fix a typo'));

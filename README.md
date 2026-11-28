@@ -75,6 +75,8 @@ To use your own labels, give the action a map, one `label: Section` pair per lin
             type/bug: Fixed
 ```
 
+Each release's sections are written in the order Keep a Changelog lists them: Added, Changed, Deprecated, Removed, Fixed and Security. Any other section, from your own map or already in the file, comes after them in alphabetical order.
+
 ### Conventional Commits titles
 
 A pull request without a label for a section can still be placed by its title, when the title has the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form `type(scope)!: description`. The type decides the section:

@@ -12,11 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added something
 - Added something else but made a new section by mistake
 
-### Fixed
-
-- Fixed something
-
 ### Changed
 
 - Made a change
 - New change
+
+### Fixed
+
+- Fixed something

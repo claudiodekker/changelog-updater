@@ -32,14 +32,14 @@ class ReleaseTest extends TestCase
             "\n".
             "- Standard Input can be applied to PendingProcess ([#46119](https://github.com/laravel/framework/pull/46119))\n".
             "\n".
-            "### Fixed\n".
-            "\n".
-            "- Fix Expression string casting ([#46137](https://github.com/laravel/framework/pull/46137))\n".
-            "\n".
             "### Changed\n".
             "\n".
             "- Add AddQueuedCookiesToResponse to middlewarePriority so it is handled in the right place ([#46130](https://github.com/laravel/framework/pull/46130))\n".
             "- Show queue connection in MonitorCommand ([#46122](https://github.com/laravel/framework/pull/46122))\n".
+            "\n".
+            "### Fixed\n".
+            "\n".
+            "- Fix Expression string casting ([#46137](https://github.com/laravel/framework/pull/46137))\n".
             "\n",
             (string) $release
         );
@@ -66,10 +66,6 @@ class ReleaseTest extends TestCase
             "\n".
             "- for new features\n".
             "\n".
-            "### Fixed\n".
-            "\n".
-            "- for any bug fixes\n".
-            "\n".
             "### Changed\n".
             "\n".
             "- for changes in existing functionality\n".
@@ -81,6 +77,10 @@ class ReleaseTest extends TestCase
             "### Removed\n".
             "\n".
             "- for now removed features\n".
+            "\n".
+            "### Fixed\n".
+            "\n".
+            "- for any bug fixes\n".
             "\n".
             "### Security\n".
             "\n".

@@ -6,13 +6,11 @@ class ChangelogSectionComparator
 {
     private const ORDER = [
         'Added' => 0,
-        'Optimized' => 1,
-        'Reverted' => 2,
-        'Fixed' => 3,
-        'Changed' => 4,
-        'Deprecated' => 5,
-        'Removed' => 6,
-        'Security' => 7,
+        'Changed' => 1,
+        'Deprecated' => 2,
+        'Removed' => 3,
+        'Fixed' => 4,
+        'Security' => 5,
     ];
 
     public static function compare(string $a, string $b): int
