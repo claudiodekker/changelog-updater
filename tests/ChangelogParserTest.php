@@ -42,4 +42,27 @@ class ChangelogParserTest extends TestCase
             (string) ChangelogParser::parse($this->loadFixture('empty-changelog-default-title-default-description.md')),
         );
     }
+
+    /**
+     * @test
+     *
+     * @dataProvider emptyChangelogs
+     */
+    public function it_gives_an_empty_changelog_the_default_title_and_description(string $contents): void
+    {
+        $changelog = ChangelogParser::parse($contents);
+
+        $this->assertSame(
+            $this->loadFixture('empty-changelog-default-title-default-description-unreleased-header.md'),
+            (string) $changelog,
+        );
+    }
+
+    protected function emptyChangelogs(): array
+    {
+        return [
+            'an empty string' => [''],
+            'blank lines only' => ["\n  \n\t\n"],
+        ];
+    }
 }
