@@ -99,6 +99,31 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_writes_the_default_title_and_description_above_a_changelog_without_a_title(): void
+    {
+        file_put_contents($this->changelog, "## [Unreleased]\n\n### Added\n\n- Existing entry\n\n\n## [1.0.0] - 2025-01-01\n\n### Fixed\n\n- Old fix\n");
+
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'fix: crash on launch'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## [Unreleased]\n\n".
+            "### Added\n\n".
+            "- Existing entry\n\n".
+            "### Fixed\n\n".
+            "- Crash on launch ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## [1.0.0] - 2025-01-01\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
     public function it_adds_the_entry_to_the_top_of_its_section_when_the_position_is_top(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'top']);

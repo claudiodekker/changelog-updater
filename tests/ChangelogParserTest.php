@@ -84,6 +84,23 @@ class ChangelogParserTest extends TestCase
     }
 
     /** @test */
+    public function it_reads_the_releases_of_a_changelog_that_opens_with_blank_lines_and_no_title(): void
+    {
+        $changelog = ChangelogParser::parse("\n\n## Unreleased\n\n### Added\n\n- New entry\n");
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- New entry\n",
+            (string) $changelog,
+        );
+    }
+
+    /** @test */
     public function it_reads_a_release_description_after_several_blank_lines(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.0.0 - 2025-01-01\n\n\n\nThe first release.\n\n### Added\n\n- First entry\n");
