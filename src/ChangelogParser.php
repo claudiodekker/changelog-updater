@@ -12,13 +12,20 @@ use RuntimeException;
 
 class ChangelogParser
 {
+    /**
+     * The changelog's lines that are left to parse.
+     *
+     * @var list<string>
+     */
     protected array $lines;
 
     /**
-     * Create a parser for the given changelog contents, which hold no lines when they are blank.
+     * Create a parser for the given changelog contents, from their first line that is not blank.
      */
     public function __construct(string $content)
     {
+        $content = preg_replace('/^\s*\n/', '', $content);
+
         $this->lines = trim($content) === '' ? [] : explode("\n", $content);
     }
 
@@ -103,11 +110,18 @@ class ChangelogParser
         return LinkReferences::make($references);
     }
 
+    /**
+     * Take the title and description off the changelog's lines, or nothing when the changelog does not open with a title.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
     protected function parseChangelogHeader(): array
     {
-        if (! $chunk = $this->extract($this->lines, '## ')) {
+        if (! Str::startsWith($this->lines[0] ?? '', '# ')) {
             return [null, null];
         }
+
+        $chunk = $this->extract($this->lines, '## ');
 
         $title = Str::after(array_shift($chunk), '# ');
         $description = $this->toParagraph($chunk);
