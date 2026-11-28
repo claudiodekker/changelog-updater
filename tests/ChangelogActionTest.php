@@ -405,6 +405,34 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
+    /**
+     * @test
+     *
+     * @dataProvider releasesWrittenWithoutAPatchVersion
+     */
+    public function it_leaves_the_changelog_alone_when_it_already_holds_the_release_without_a_patch_version(string $heading, string $tag): void
+    {
+        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Existing entry\n\n\n## $heading - 2026-10-02\n\n### Fixed\n\n- Old fix\n";
+        file_put_contents($this->changelog, $changelog);
+
+        $exitCode = $this->runAction($this->publishedRelease($tag));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+    }
+
+    /**
+     * Get the headings of releases written without a patch version, with a tag that publishes the same version.
+     */
+    public static function releasesWrittenWithoutAPatchVersion(): array
+    {
+        return [
+            'two parts' => ['[1.1]', '1.1'],
+            'two parts, tagged with a v prefix' => ['[1.1]', 'v1.1'],
+            'a calendar version' => ['2024.11', '2024.11'],
+        ];
+    }
+
     /** @test */
     public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
     {

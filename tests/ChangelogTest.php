@@ -417,4 +417,22 @@ class ChangelogTest extends TestCase
         $this->assertFalse($changelog->hasRelease('v1.3.0'));
         $this->assertFalse($changelog->hasRelease('1.2.1'));
     }
+
+    /** @test */
+    public function it_determines_if_it_holds_a_release_written_without_a_patch_version(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [1.1] - 2026-10-02\n\n### Fixed\n\n- Old fix\n");
+
+        $this->assertTrue($changelog->hasRelease('1.1'));
+        $this->assertTrue($changelog->hasRelease('v1.1.0'));
+        $this->assertFalse($changelog->hasRelease('1.1.1'));
+    }
+
+    /** @test */
+    public function it_takes_no_heading_that_is_not_a_version_as_a_release(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [Unreleased]\n\n### Added\n\n- Stray entry\n\n\n## Notes\n\n### Fixed\n\n- Old fix\n");
+
+        $this->assertFalse($changelog->hasRelease('1.0.0'));
+    }
 }
