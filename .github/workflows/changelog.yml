@@ -42,7 +42,7 @@ jobs:
         if: github.event_name == 'release'
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: echo "tag=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^")" >> "$GITHUB_OUTPUT"
+        run: echo "tag=$(git describe --tags --abbrev=0 --match 'v*.*.*' "$TAG^")" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: composer install --no-dev --no-interaction --no-progress

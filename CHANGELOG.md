@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 
-## [v2.1.0](https://github.com/claudiodekker/changelog-updater/compare/v2...v2.1.0) - 2026-11-28
+## [v2.1.0](https://github.com/claudiodekker/changelog-updater/compare/v2.0.0...v2.1.0) - 2026-11-28
 
 ### Added
 
