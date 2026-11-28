@@ -119,6 +119,40 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
+    /**
+     * @test
+     *
+     * @dataProvider eventsAfterClosing
+     */
+    public function it_leaves_the_changelog_alone_when_a_closed_pull_request_changes_afterwards(string $action, bool $merged): void
+    {
+        $event = $this->mergedPullRequest(['enhancement']);
+        $event['action'] = $action;
+        $event['pull_request']['merged'] = $merged;
+
+        $exitCode = $this->runAction($event);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /**
+     * Get the pull request events that can follow its closing, with whether it was merged.
+     */
+    public static function eventsAfterClosing(): array
+    {
+        return [
+            'edited after merging' => ['edited', true],
+            'labeled after merging' => ['labeled', true],
+            'unlabeled after merging' => ['unlabeled', true],
+            'synchronized after merging' => ['synchronize', true],
+            'edited after closing without merging' => ['edited', false],
+            'labeled after closing without merging' => ['labeled', false],
+            'unlabeled after closing without merging' => ['unlabeled', false],
+            'synchronized after closing without merging' => ['synchronize', false],
+        ];
+    }
+
     /** @test */
     public function it_leaves_the_changelog_alone_when_no_label_maps_to_a_section(): void
     {
