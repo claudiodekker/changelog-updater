@@ -106,7 +106,19 @@ class Changelog implements Stringable
     {
         $version = (new Version($version))->getVersionString();
 
-        return $this->releases->contains(fn (Release $release) => $release->version() === $version);
+        return $this->releases->contains(fn (Release $release) => $this->normalizedVersion($release) === $version);
+    }
+
+    /**
+     * Get the version of the given release, written in full, or null when its heading names no version.
+     */
+    protected function normalizedVersion(Release $release): ?string
+    {
+        try {
+            return (new Version($release->version()))->getVersionString();
+        } catch (InvalidVersionException) {
+            return null;
+        }
     }
 
     /**

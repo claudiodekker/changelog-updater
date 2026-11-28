@@ -56,18 +56,26 @@ class LinkReferences implements Stringable
      * Add the reference of a released version, and move the unreleased comparison on to the version's tag.
      *
      * The reference compares the previous tag with the new one when the unreleased reference holds such a
-     * comparison, and links to the release page otherwise. It goes below the unreleased reference.
+     * comparison, and links to the release page otherwise. It goes below the unreleased reference. An
+     * unreleased reference without a comparison starts comparing from the tag when the release page shows
+     * which repository the tag belongs to.
      */
     public function addRelease(string $label, string $tag, string $releaseLink): self
     {
         $unreleasedLabel = $this->unreleasedLabel();
         $comparison = $unreleasedLabel ? $this->comparison($this->references[$unreleasedLabel]) : null;
+        $repositoryUrl = $this->repositoryUrl($releaseLink, $tag);
 
         if ($comparison) {
             [$compareUrl, $previousTag] = $comparison;
 
             $releaseLink = "$compareUrl$previousTag...$tag";
             $this->references[$unreleasedLabel] = "$compareUrl$tag...HEAD";
+        } elseif ($unreleasedLabel
+            && $repositoryUrl
+            && ! $this->isComparison($this->references[$unreleasedLabel])
+        ) {
+            $this->references[$unreleasedLabel] = "{$repositoryUrl}compare/$tag...HEAD";
         }
 
         $labels = array_keys($this->references);
@@ -103,6 +111,27 @@ class LinkReferences implements Stringable
         }
 
         return [$matches[1], $matches[2]];
+    }
+
+    /**
+     * Determine if the given URL compares two revisions.
+     */
+    protected function isComparison(string $url): bool
+    {
+        return Str::contains($url, '/compare/');
+    }
+
+    /**
+     * Get the URL of the repository, with a trailing slash, whose release page of the given tag is the given URL.
+     */
+    protected function repositoryUrl(string $releaseLink, string $tag): ?string
+    {
+        $releasePage = '/releases/tag/'.$tag;
+        if (! Str::endsWith($releaseLink, $releasePage)) {
+            return null;
+        }
+
+        return Str::beforeLast($releaseLink, $releasePage).'/';
     }
 
     /**

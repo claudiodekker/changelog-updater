@@ -195,6 +195,8 @@ if (isset($event['release'])) {
     cutRelease($changelog, $event['release']);
 } elseif (($event['pull_request']['state'] ?? null) === 'open') {
     checkPullRequest($event['pull_request']);
+} elseif (isset($event['pull_request']) && $event['action'] !== 'closed') {
+    finish('The pull request was already closed, so the changelog is left alone.', 0);
 } else {
     addEntry($changelog, $event['pull_request'] ?? null);
 }

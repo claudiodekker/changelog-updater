@@ -119,6 +119,40 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
+    /**
+     * @test
+     *
+     * @dataProvider eventsAfterClosing
+     */
+    public function it_leaves_the_changelog_alone_when_a_closed_pull_request_changes_afterwards(string $action, bool $merged): void
+    {
+        $event = $this->mergedPullRequest(['enhancement']);
+        $event['action'] = $action;
+        $event['pull_request']['merged'] = $merged;
+
+        $exitCode = $this->runAction($event);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /**
+     * Get the pull request events that can follow its closing, with whether it was merged.
+     */
+    public static function eventsAfterClosing(): array
+    {
+        return [
+            'edited after merging' => ['edited', true],
+            'labeled after merging' => ['labeled', true],
+            'unlabeled after merging' => ['unlabeled', true],
+            'synchronized after merging' => ['synchronize', true],
+            'edited after closing without merging' => ['edited', false],
+            'labeled after closing without merging' => ['labeled', false],
+            'unlabeled after closing without merging' => ['unlabeled', false],
+            'synchronized after closing without merging' => ['synchronize', false],
+        ];
+    }
+
     /** @test */
     public function it_leaves_the_changelog_alone_when_no_label_maps_to_a_section(): void
     {
@@ -458,6 +492,34 @@ class ChangelogActionTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider releasesWrittenWithoutAPatchVersion
+     */
+    public function it_leaves_the_changelog_alone_when_it_already_holds_the_release_without_a_patch_version(string $heading, string $tag): void
+    {
+        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Existing entry\n\n\n## $heading - 2026-10-02\n\n### Fixed\n\n- Old fix\n";
+        file_put_contents($this->changelog, $changelog);
+
+        $exitCode = $this->runAction($this->publishedRelease($tag));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+    }
+
+    /**
+     * Get the headings of releases written without a patch version, with a tag that publishes the same version.
+     */
+    public static function releasesWrittenWithoutAPatchVersion(): array
+    {
+        return [
+            'two parts' => ['[1.1]', '1.1'],
+            'two parts, tagged with a v prefix' => ['[1.1]', 'v1.1'],
+            'a calendar version' => ['2024.11', '2024.11'],
+        ];
     }
 
     /** @test */
