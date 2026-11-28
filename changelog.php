@@ -4,6 +4,7 @@ require __DIR__.'/vendor/autoload.php';
 
 use ClaudioDekker\ChangelogUpdater\Changelog;
 use ClaudioDekker\ChangelogUpdater\ChangelogParser;
+use ClaudioDekker\ChangelogUpdater\ConventionalTitle;
 use ClaudioDekker\ChangelogUpdater\SectionLabels;
 use PharIo\Version\InvalidVersionException;
 
@@ -43,16 +44,20 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
         finish("Unknown entry position [$position]. Use [top] or [bottom].", 1);
     }
 
-    $title = input('ENTRY_TEXT') ?? $pullRequest['title'] ?? null;
+    $pullRequestTitle = $pullRequest['title'] ?? null;
+    $conventionalTitle = $pullRequestTitle ? ConventionalTitle::parse($pullRequestTitle) : null;
+    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->description() ?? $pullRequestTitle;
 
     if (! $title) {
         finish('There is no entry to add. Run the action on a pull request, or set [entry-text].', 1);
     }
 
-    $sectionName = input('SECTION') ?? sectionForLabels($pullRequest['labels'] ?? []);
+    $sectionName = input('SECTION')
+        ?? sectionLabels()->sectionFor(labelNames($pullRequest))
+        ?? $conventionalTitle?->section();
 
     if (! $sectionName) {
-        finish('No label on the pull request maps to a changelog section, so the changelog is left alone.', 0);
+        finish('Neither a label nor the title of the pull request maps to a changelog section, so the changelog is left alone.', 0);
     }
 
     $link = input('ENTRY_LINK') ?? $pullRequest['html_url'] ?? null;
@@ -96,23 +101,28 @@ function cutRelease(Changelog $changelog, array $release): void
 }
 
 /**
- * Get the changelog section of the first pull request label that maps to one.
- *
- * @param  list<array{name: string}>  $labels
+ * Get the map of labels to changelog sections, from the inputs or the default.
  */
-function sectionForLabels(array $labels): ?string
+function sectionLabels(): SectionLabels
 {
     $map = input('LABELS');
 
     try {
-        $sectionLabels = $map ? SectionLabels::parse($map) : SectionLabels::default();
+        return $map ? SectionLabels::parse($map) : SectionLabels::default();
     } catch (InvalidArgumentException $exception) {
         finish($exception->getMessage(), 1);
     }
+}
 
-    $labelNames = array_column($labels, 'name');
-
-    return $sectionLabels->sectionFor($labelNames);
+/**
+ * Get the names of the pull request's labels.
+ *
+ * @param  array<string, mixed>|null  $pullRequest
+ * @return list<string>
+ */
+function labelNames(?array $pullRequest): array
+{
+    return array_column($pullRequest['labels'] ?? [], 'name');
 }
 
 $file = input('FILE') ?? './CHANGELOG.md';
