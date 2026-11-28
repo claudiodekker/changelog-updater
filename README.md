@@ -215,7 +215,7 @@ jobs:
           git push origin HEAD:${{ github.event.repository.default_branch }}
 ```
 
-The key is only used in the `push` job, which writes nothing but `CHANGELOG.md`. If others have write access to your repository, keep the key in an environment limited to your default branch instead of a repository secret.
+The key is only used in the `push` job, which writes nothing but `CHANGELOG.md`. If others have write access to your repository, add the key to an environment limited to your default branch and release tags instead of as a repository secret, and give the `push` job `environment:` with its name.
 
 ### Branches that take no direct pushes
 
