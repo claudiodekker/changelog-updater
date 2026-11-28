@@ -148,6 +148,15 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_leaves_the_changelog_alone_when_a_merged_pull_request_has_the_skip_label(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug', 'Skip-Changelog'], 'feat: add a thing'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_maps_labels_to_sections_with_the_given_map(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement', 'kind/security']), ['LABELS' => "kind/security: Security\n"]);

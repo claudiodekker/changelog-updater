@@ -9,6 +9,11 @@ use ClaudioDekker\ChangelogUpdater\SectionLabels;
 use PharIo\Version\InvalidVersionException;
 
 /**
+ * The label that keeps a pull request out of the changelog.
+ */
+const SKIP_LABEL = 'skip-changelog';
+
+/**
  * Get the value of an action input, or null when it was left empty.
  */
 function input(string $name): ?string
@@ -36,6 +41,10 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 {
     if ($pullRequest && ! $pullRequest['merged']) {
         finish('The pull request was closed without being merged, so the changelog is left alone.', 0);
+    }
+
+    if (isSkipped($pullRequest)) {
+        finish('The pull request has the ['.SKIP_LABEL.'] label, so the changelog is left alone.', 0);
     }
 
     $position = input('ENTRY_POSITION') ?? 'bottom';
@@ -112,6 +121,18 @@ function sectionLabels(): SectionLabels
     } catch (InvalidArgumentException $exception) {
         finish($exception->getMessage(), 1);
     }
+}
+
+/**
+ * Determine if the pull request has the label that keeps it out of the changelog.
+ *
+ * @param  array<string, mixed>|null  $pullRequest
+ */
+function isSkipped(?array $pullRequest): bool
+{
+    $labelNames = array_map(strtolower(...), labelNames($pullRequest));
+
+    return in_array(SKIP_LABEL, $labelNames, true);
 }
 
 /**
