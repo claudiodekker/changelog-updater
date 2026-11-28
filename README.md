@@ -90,7 +90,7 @@ Every input is optional.
 
 ### Protected branches
 
-When your default branch does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead, which also needs `pull-requests: write` in the job's permissions:
+When your default branch does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead. That step also needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
 
 ```yaml
       - uses: claudiodekker/changelog-updater@v2
