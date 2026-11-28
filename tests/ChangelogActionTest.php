@@ -157,13 +157,33 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
-    public function it_maps_a_breaking_change_title_like_its_type(): void
+    public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_title_type(): void
     {
-        $this->runAction($this->mergedPullRequest([], 'feat!: drop PHP 8.1'));
+        $this->runAction($this->mergedPullRequest([], 'feat!: drop the v1 API'));
         $exitCode = $this->runAction($this->mergedPullRequest([], 'fix(api)!: reject empty names'));
 
         $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString("### Added\n\n- Existing entry\n- Drop PHP 8.1 ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- **Breaking:** Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_adds_a_breaking_change_of_a_type_without_an_entry_under_changed(): void
+    {
+        $checkExitCode = $this->runAction($this->openPullRequest([], 'chore!: drop support for Node 14'));
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'chore!: drop support for Node 14'));
+
+        $this->assertSame(0, $checkExitCode);
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Changed\n\n- **Breaking:** Drop support for Node 14 ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_marks_a_breaking_change_and_adds_it_to_the_section_of_its_label(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat!: drop the v1 API'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Fixed\n\n- **Breaking:** Drop the v1 API ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
     }
 
     /** @test */

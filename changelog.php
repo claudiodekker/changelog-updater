@@ -55,7 +55,7 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 
     $pullRequestTitle = $pullRequest['title'] ?? null;
     $conventionalTitle = $pullRequestTitle ? ConventionalTitle::parse($pullRequestTitle) : null;
-    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->description() ?? $pullRequestTitle;
+    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->entry() ?? $pullRequestTitle;
 
     if (! $title) {
         finish('There is no entry to add. Run the action on a pull request, or set [entry-text].', 1);

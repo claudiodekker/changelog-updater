@@ -34,18 +34,30 @@ class ConventionalTitleTest extends TestCase
 
         $this->assertSame('Fixed', $title->section());
         $this->assertSame('Publish images only for version tags', $title->description());
+        $this->assertSame('Publish images only for version tags', $title->entry());
     }
 
     /** @test */
-    public function it_maps_a_breaking_change_like_its_type(): void
+    public function it_marks_the_entry_of_a_breaking_change_and_keeps_the_section_of_its_type(): void
     {
-        $feature = ConventionalTitle::parse('feat!: drop PHP 8.1');
+        $feature = ConventionalTitle::parse('feat!: drop the v1 API');
         $fix = ConventionalTitle::parse('fix(api)!: reject empty names');
 
         $this->assertSame('Added', $feature->section());
-        $this->assertSame('Drop PHP 8.1', $feature->description());
+        $this->assertSame('**Breaking:** Drop the v1 API', $feature->entry());
         $this->assertSame('Fixed', $fix->section());
-        $this->assertSame('Reject empty names', $fix->description());
+        $this->assertSame('**Breaking:** Reject empty names', $fix->entry());
+    }
+
+    /** @test */
+    public function it_maps_a_breaking_change_of_a_type_without_an_entry_to_changed(): void
+    {
+        foreach (['build', 'chore', 'ci', 'docs', 'style', 'test'] as $type) {
+            $title = ConventionalTitle::parse("$type!: drop support for Node 14");
+
+            $this->assertSame('Changed', $title->section(), "Type [$type] does not map to Changed.");
+            $this->assertSame('**Breaking:** Drop support for Node 14', $title->entry());
+        }
     }
 
     /** @test */
