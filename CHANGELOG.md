@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+
+## [v2.2.0](https://github.com/claudiodekker/changelog-updater/compare/v2.1.0...v2.2.0) - 2026-11-28
+
 ### Changed
 
 - **Breaking:** Require PHP 8.5 and update every dependency and action to its latest version ([#35](https://github.com/claudiodekker/changelog-updater/pull/35))
