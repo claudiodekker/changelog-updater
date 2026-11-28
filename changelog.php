@@ -5,6 +5,7 @@ require __DIR__.'/vendor/autoload.php';
 use ClaudioDekker\ChangelogUpdater\Changelog;
 use ClaudioDekker\ChangelogUpdater\ChangelogParser;
 use ClaudioDekker\ChangelogUpdater\SectionLabels;
+use PharIo\Version\InvalidVersionException;
 
 /**
  * Get the value of an action input, or null when it was left empty.
@@ -65,6 +66,30 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 }
 
 /**
+ * Move the changelog's unreleased changes under a heading for the published release.
+ *
+ * @param  array{tag_name: string, html_url: string}  $release
+ */
+function cutRelease(Changelog $changelog, array $release): void
+{
+    $version = $release['tag_name'];
+
+    try {
+        $isReleased = $changelog->hasRelease($version);
+    } catch (InvalidVersionException) {
+        finish("Release [$version] is not a version.", 1);
+    }
+
+    if ($isReleased) {
+        finish("The changelog already holds release [$version], so it is left alone.", 0);
+    }
+
+    $link = input('RELEASE_LINK') ?? $release['html_url'];
+
+    $changelog->cutRelease("[$version]($link) - ".gmdate('Y-m-d'));
+}
+
+/**
  * Get the changelog section of the first pull request label that maps to one.
  *
  * @param  list<array{name: string}>  $labels
@@ -92,6 +117,10 @@ $eventPath = getenv('GITHUB_EVENT_PATH');
 $event = $eventPath ? json_decode(file_get_contents($eventPath), true, flags: JSON_THROW_ON_ERROR) : [];
 $changelog = ChangelogParser::parse(file_get_contents($file));
 
-addEntry($changelog, $event['pull_request'] ?? null);
+if (isset($event['release'])) {
+    cutRelease($changelog, $event['release']);
+} else {
+    addEntry($changelog, $event['pull_request'] ?? null);
+}
 
 file_put_contents($file, (string) $changelog);

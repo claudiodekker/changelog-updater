@@ -141,6 +141,45 @@ class ChangelogActionTest extends TestCase
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
+    /** @test */
+    public function it_marks_the_unreleased_changes_as_released_when_a_release_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertMatchesRegularExpression(
+            '/^# Changelog\n\n## Unreleased\n\n\n## \[v1\.3\.0\]\(https:\/\/github\.com\/acme\/app\/releases\/tag\/v1\.3\.0\) - \d{4}-\d{2}-\d{2}\n\n### Added\n\n- Existing entry\n\n\n## v1\.2\.0 - 2025-08-12\n/',
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_links_the_release_heading_to_the_given_release_link(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'), ['RELEASE_LINK' => 'https://github.com/acme/app/compare/v1.2.0...v1.3.0']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/compare/v1.2.0...v1.3.0) - ", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_it_already_holds_the_release(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('1.2.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_refuses_a_release_that_is_not_a_version(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('nightly'));
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
     /**
      * Get the event of a merged pull request with the given labels.
      *
@@ -157,6 +196,22 @@ class ChangelogActionTest extends TestCase
                 'labels' => array_map(fn (string $label) => ['name' => $label], $labels),
                 'merged' => true,
                 'title' => 'Add dark mode',
+            ],
+        ];
+    }
+
+    /**
+     * Get the event of a published release with the given tag.
+     *
+     * @return array<string, mixed>
+     */
+    protected function publishedRelease(string $tag): array
+    {
+        return [
+            'action' => 'published',
+            'release' => [
+                'html_url' => "https://github.com/acme/app/releases/tag/$tag",
+                'tag_name' => $tag,
             ],
         ];
     }
