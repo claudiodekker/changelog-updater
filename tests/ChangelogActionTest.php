@@ -464,6 +464,19 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_leaves_the_changelog_alone_when_a_release_lower_than_a_version_below_the_top_heading_is_published(): void
+    {
+        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Trunk feature for 2.1\n\n\n## v1.2.5 - 2026-11-20\n\n### Fixed\n\n- Backported fix\n\n\n## v2.0.0 - 2026-11-01\n\n### Added\n\n- New entry\n";
+        file_put_contents($this->changelog, $changelog);
+
+        $exitCode = $this->runAction($this->publishedRelease('v1.2.6'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+        $this->assertSame('Release [v1.2.6] is lower than the latest release in the changelog, so the changelog is left alone.', $this->output);
+    }
+
+    /** @test */
     public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true));

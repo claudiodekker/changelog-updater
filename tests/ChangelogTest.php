@@ -430,7 +430,18 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
-    public function it_counts_no_version_as_lower_when_its_latest_release_is_not_a_version(): void
+    public function it_compares_a_version_with_the_highest_version_among_its_releases(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## Nightly - 2026-11-25\n\n### Added\n\n- Nightly entry\n\n\n## v1.2.5 - 2026-11-20\n\n### Fixed\n\n- Backported fix\n\n\n## v2.0.0 - 2026-11-01\n\n### Added\n\n- New entry\n");
+
+        $this->assertTrue($changelog->isLowerThanLatestRelease('v1.2.6'));
+        $this->assertTrue($changelog->isLowerThanLatestRelease('v1.9.9'));
+        $this->assertFalse($changelog->isLowerThanLatestRelease('v2.0.0'));
+        $this->assertFalse($changelog->isLowerThanLatestRelease('v2.1.0'));
+    }
+
+    /** @test */
+    public function it_counts_no_version_as_lower_when_none_of_its_releases_is_a_version(): void
     {
         $withoutReleases = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
         $withNightly = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## Nightly - 2026-11-01\n\n### Added\n\n- New entry\n");
