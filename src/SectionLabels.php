@@ -78,6 +78,20 @@ class SectionLabels
     }
 
     /**
+     * Get the labels that map to a section, in alphabetical order.
+     *
+     * @return list<string>
+     */
+    public function labels(): array
+    {
+        $labels = array_keys($this->sections);
+
+        sort($labels);
+
+        return $labels;
+    }
+
+    /**
      * Get the section of the first label that maps to one.
      *
      * @param  list<string>  $labels

@@ -80,6 +80,33 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 }
 
 /**
+ * Pass an open pull request whose labels or title decide its place in the changelog, and fail it otherwise.
+ *
+ * @param  array<string, mixed>  $pullRequest
+ */
+function checkPullRequest(array $pullRequest): never
+{
+    if (isSkipped($pullRequest)) {
+        finish('The pull request has the ['.SKIP_LABEL.'] label, so it is left out of the changelog.', 0);
+    }
+
+    $sectionLabels = sectionLabels();
+
+    if ($sectionLabels->sectionFor(labelNames($pullRequest))) {
+        finish('A label on the pull request maps to a changelog section.', 0);
+    }
+
+    if (ConventionalTitle::parse($pullRequest['title'])) {
+        finish('The title of the pull request decides its changelog section.', 0);
+    }
+
+    $labels = implode(', ', [...$sectionLabels->labels(), SKIP_LABEL]);
+    $types = implode(', ', ConventionalTitle::types());
+
+    finish("Neither a label nor the title of the pull request maps to a changelog section. Add one of the labels [$labels], or start the title with one of the types [$types], as in [feat: add dark mode].", 1);
+}
+
+/**
  * Move the changelog's unreleased changes under a heading for the published release.
  *
  * @param  array{tag_name: string, html_url: string, prerelease: bool}  $release
@@ -161,6 +188,8 @@ $changelog = ChangelogParser::parse($contents);
 
 if (isset($event['release'])) {
     cutRelease($changelog, $event['release']);
+} elseif (($event['pull_request']['state'] ?? null) === 'open') {
+    checkPullRequest($event['pull_request']);
 } else {
     addEntry($changelog, $event['pull_request'] ?? null);
 }

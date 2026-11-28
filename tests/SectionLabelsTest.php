@@ -47,6 +47,14 @@ class SectionLabelsTest extends TestCase
     }
 
     /** @test */
+    public function it_lists_its_labels_in_alphabetical_order(): void
+    {
+        $labels = SectionLabels::parse("kind/feature: Added\nKind/Bug: Fixed")->labels();
+
+        $this->assertSame(['kind/bug', 'kind/feature'], $labels);
+    }
+
+    /** @test */
     public function it_parses_a_map_of_labels_to_sections(): void
     {
         $labels = SectionLabels::parse("kind/feature: Added\n\n  kind/bug :  Fixed  \n");

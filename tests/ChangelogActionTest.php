@@ -15,6 +15,11 @@ class ChangelogActionTest extends TestCase
     protected string $changelog;
 
     /**
+     * The output of the last run of the action.
+     */
+    protected string $output = '';
+
+    /**
      * Write the changelog the action starts from.
      */
     protected function setUp(): void
@@ -157,6 +162,69 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_passes_an_open_pull_request_whose_label_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation', 'bug']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_whose_title_type_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'feat(action): add a thing'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_whose_title_type_gets_no_entry(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest([], 'docs: fix a typo'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_with_the_skip_label(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['skip-changelog']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_fails_an_open_pull_request_when_neither_a_label_nor_the_title_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'wip: add dark mode'));
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+        $this->assertSame(
+            'Neither a label nor the title of the pull request maps to a changelog section. '.
+            'Add one of the labels [bug, bugfix, change, deprecated, deprecation, enhancement, feature, fix, improvement, optimization, patch, performance, refactor, removal, revert, security, skip-changelog], '.
+            'or start the title with one of the types [build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test], as in [feat: add dark mode].',
+            $this->output,
+        );
+    }
+
+    /** @test */
+    public function it_checks_an_open_pull_request_against_the_given_label_map(): void
+    {
+        $passingExitCode = $this->runAction($this->openPullRequest(['kind/feature']), ['LABELS' => "kind/feature: Added\nkind/bug: Fixed"]);
+        $failingExitCode = $this->runAction($this->openPullRequest(['enhancement']), ['LABELS' => "kind/feature: Added\nkind/bug: Fixed"]);
+
+        $this->assertSame(0, $passingExitCode);
+        $this->assertSame(1, $failingExitCode);
+        $this->assertStringContainsString('Add one of the labels [kind/bug, kind/feature, skip-changelog]', $this->output);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_maps_labels_to_sections_with_the_given_map(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement', 'kind/security']), ['LABELS' => "kind/security: Security\n"]);
@@ -285,6 +353,22 @@ class ChangelogActionTest extends TestCase
     }
 
     /**
+     * Get the event of an open pull request with the given labels and title.
+     *
+     * @param  list<string>  $labels
+     * @return array<string, mixed>
+     */
+    protected function openPullRequest(array $labels, string $title = 'Add dark mode'): array
+    {
+        $event = $this->mergedPullRequest($labels, $title);
+        $event['action'] = 'edited';
+        $event['pull_request']['merged'] = false;
+        $event['pull_request']['state'] = 'open';
+
+        return $event;
+    }
+
+    /**
      * Get the event of a published release, or pre-release, with the given tag.
      *
      * @return array<string, mixed>
@@ -329,7 +413,7 @@ class ChangelogActionTest extends TestCase
             $env,
         );
 
-        stream_get_contents($pipes[1]);
+        $this->output = stream_get_contents($pipes[1]);
         stream_get_contents($pipes[2]);
 
         $exitCode = proc_close($process);
