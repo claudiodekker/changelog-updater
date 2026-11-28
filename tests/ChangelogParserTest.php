@@ -69,6 +69,36 @@ class ChangelogParserTest extends TestCase
         $this->assertSame($contents, (string) $changelog);
     }
 
+    /** @test */
+    public function it_skips_the_blank_lines_the_changelog_opens_with(): void
+    {
+        $changelog = ChangelogParser::parse("\n\n\n# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n");
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- New entry\n",
+            (string) $changelog,
+        );
+    }
+
+    /** @test */
+    public function it_reads_a_release_description_after_several_blank_lines(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.0.0 - 2025-01-01\n\n\n\nThe first release.\n\n### Added\n\n- First entry\n");
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## v1.0.0 - 2025-01-01\n\n".
+            "The first release.\n\n".
+            "### Added\n\n".
+            "- First entry\n",
+            (string) $changelog,
+        );
+    }
+
     /**
      * Get the changelog contents that hold no title or description.
      */
