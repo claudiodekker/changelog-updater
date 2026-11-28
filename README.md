@@ -203,14 +203,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.changelog.outputs.commit }}
+          ref: ${{ github.event.repository.default_branch }}
           ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
       - uses: actions/download-artifact@v4
         with:
           name: changelog
       - env:
           BRANCH: ${{ github.event.repository.default_branch }}
+          COMMIT: ${{ needs.changelog.outputs.commit }}
         run: |
+          test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "$BRANCH moved since the changelog was written."; exit 1; }
           git diff --quiet -- CHANGELOG.md && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -218,7 +220,7 @@ jobs:
           git push origin "HEAD:refs/heads/$BRANCH"
 ```
 
-The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. If the default branch moved between the two jobs, the push fails instead of overwriting the newer commit.
+The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. The second job checks out the default branch itself and pushes only when it is still the commit the first job worked on, so neither a branch that moved in between nor anything running in the first job can choose what lands on it.
 
 ### Branches that take no direct pushes
 

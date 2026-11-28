@@ -72,7 +72,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: ${{ needs.update-changelog.outputs.commit }}
+          ref: ${{ github.event.repository.default_branch }}
           ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
 
       - name: Commit and push CHANGELOG.md
@@ -80,8 +80,19 @@ jobs:
           AUTHOR: ${{ github.actor }} <${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com>
           BRANCH: ${{ github.event.repository.default_branch }}
           CHANGELOG: ${{ needs.update-changelog.outputs.changelog }}
+          COMMIT: ${{ needs.update-changelog.outputs.commit }}
           MESSAGE: "${{ github.event_name == 'release' && format('Update CHANGELOG.md for {0}', github.event.release.tag_name) || format('Update CHANGELOG.md with changes from PR #{0}', github.event.pull_request.number) }}"
         run: |
+          if [ "$(git rev-parse HEAD)" != "$COMMIT" ]; then
+            echo "Refusing to push: $BRANCH is not the commit the changelog was written for."
+            exit 1
+          fi
+
+          if [ -z "$CHANGELOG" ]; then
+            echo "Refusing to push: the updated CHANGELOG.md was not handed over."
+            exit 1
+          fi
+
           echo "$CHANGELOG" | base64 -d > CHANGELOG.md
 
           if git diff --quiet -- CHANGELOG.md; then
