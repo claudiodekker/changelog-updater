@@ -30,31 +30,30 @@ class ChangelogParser
     /**
      * Take the next chunk of lines, up to a line that starts with the given prefix, off the buffer.
      *
-     * The chunk is empty when only blank lines remain.
+     * The chunk starts at its first line that is not blank, and is empty when only blank lines remain.
      */
     protected function extract(array &$buffer, string $until): array
     {
         $startOffset = null;
+        $endOffset = count($buffer);
 
         foreach ($buffer as $key => $line) {
-            if ($startOffset === null && empty(trim($line))) {
+            if ($startOffset === null && trim($line) === '') {
                 continue;
             }
 
-            if ($startOffset === null) {
-                $startOffset = max(0, $key - 1);
-            }
+            $startOffset ??= $key;
 
             if ($key > 0 && Str::startsWith($line, $until)) {
-                return array_splice($buffer, $startOffset, $key);
+                $endOffset = $key;
+
+                break;
             }
         }
 
-        if ($startOffset === null) {
-            return [];
-        }
+        $lines = array_splice($buffer, 0, $endOffset);
 
-        return array_splice($buffer, $startOffset);
+        return array_slice($lines, $startOffset ?? $endOffset);
     }
 
     public function process(): Changelog
