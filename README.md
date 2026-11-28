@@ -136,7 +136,7 @@ The heading is committed after the release is published, so the tagged commit it
 
 ## Requiring a changelog entry
 
-To check pull requests while they are open, add the `pull_request` trigger to the same workflow:
+To check pull requests while they are open, add the `pull_request` trigger:
 
 ```yaml
 on:
@@ -148,15 +148,29 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change.
+An open pull request passes when a label or its title's type is in the table, `No entry` included, and fails otherwise, naming what it accepts. Nothing is written.
 
-### Making the check required
+### Making the check required, or protecting your branch
 
-A required check also blocks the action's own changelog push after a merge, so the push has to use a deploy key that the rule lets through:
+A ruleset that requires the check, or a branch that takes no direct pushes, also rejects the changelog commit the action pushes after a merge. There are two ways around that.
 
-1. Create a key pair with `ssh-keygen -t ed25519 -N '' -f changelog-key`. Under Settings → Deploy keys, add `changelog-key.pub` with write access, and under Settings → Secrets and variables → Actions, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`. Then delete both files.
+**Open a pull request instead.** Set `commit: false` and open one with the change. The job needs `pull-requests: write`, and "Allow GitHub Actions to create and approve pull requests" in the repository's Actions settings. GitHub runs no checks on a pull request opened this way, so a required check has to be bypassed to merge it.
+
+```yaml
+      - uses: claudiodekker/changelog-updater@v2
+        with:
+          commit: false
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changelog
+          title: "chore: update changelog"
+```
+
+**Push with a deploy key.** The changelog then lands on its own, and the ruleset keeps applying to everyone else.
+
+1. Run `ssh-keygen -t ed25519 -N '' -f changelog-key`. Add `changelog-key.pub` under Settings → Deploy keys with write access, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`, and delete both files.
 2. Replace the workflow from Setup with the one below.
-3. Under Settings → Rules → Rulesets, add a ruleset for your default branch that requires the `changelog` check, and add deploy keys to its bypass list, which lets every write deploy key through, so keep this the only one. A classic branch protection rule cannot let a deploy key through, so remove the check from one if you have it.
+3. Require the `changelog` check in a ruleset for your default branch, under Settings → Rules → Rulesets, and add deploy keys to its bypass list. That covers every write deploy key, so keep this one the only one. A classic branch protection rule cannot let a deploy key through.
 
 ```yaml
 name: Changelog
@@ -219,21 +233,7 @@ jobs:
           git push origin HEAD:${{ github.event.repository.default_branch }}
 ```
 
-The key is only used in the `push` job, which writes nothing but `CHANGELOG.md`. If others have write access to your repository, add the key to an environment limited to your default branch and release tags instead of as a repository secret, and give the `push` job `environment:` with its name.
-
-### Branches that take no direct pushes
-
-Set `commit: false` and open a pull request with the change instead. The job needs `pull-requests: write`, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
-
-```yaml
-      - uses: claudiodekker/changelog-updater@v2
-        with:
-          commit: false
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: changelog
-          title: "chore: update changelog"
-```
+The key stays in the `push` job, which takes only `CHANGELOG.md` from the first. If others have write access, put the secret in an environment limited to your default branch and release tags, and give the `push` job `environment:` with its name.
 
 ## Configuration
 
