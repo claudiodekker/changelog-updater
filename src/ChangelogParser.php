@@ -13,9 +13,12 @@ class ChangelogParser
 {
     protected array $lines;
 
+    /**
+     * Create a parser for the given changelog contents, which hold no lines when they are blank.
+     */
     public function __construct(string $content)
     {
-        $this->lines = explode("\n", $content);
+        $this->lines = trim($content) === '' ? [] : explode("\n", $content);
     }
 
     public static function parse(string $contents): Changelog
@@ -23,9 +26,6 @@ class ChangelogParser
         return (new static($contents))->process();
     }
 
-    /**
-     * Take the lines before the next one starting with the given prefix off the buffer, or none when only blank lines are left.
-     */
     protected function extract(array &$buffer, string $until): array
     {
         $startOffset = null;
@@ -44,13 +44,7 @@ class ChangelogParser
             }
         }
 
-        if ($startOffset === null) {
-            $buffer = [];
-
-            return [];
-        }
-
-        return array_splice($buffer, $startOffset);
+        return array_splice($buffer, $startOffset ?? 0);
     }
 
     public function process(): Changelog

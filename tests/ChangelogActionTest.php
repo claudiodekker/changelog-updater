@@ -78,6 +78,18 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_fails_and_leaves_the_changelog_alone_when_a_section_heading_has_no_entries(): void
+    {
+        $changelog = "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n## v1.0.0 - 2025-01-01\n\n### Added\n\n- Old\n";
+        file_put_contents($this->changelog, $changelog);
+
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug']));
+
+        $this->assertSame(255, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_adds_the_entry_to_the_top_of_its_section_when_the_position_is_top(): void
     {
         $exitCode = $this->runAction($this->mergedPullRequest(['enhancement']), ['ENTRY_POSITION' => 'top']);
