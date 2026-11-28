@@ -12,9 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Take the changelog section from Conventional Commits titles, and write only Keep a Changelog sections ([#17](https://github.com/claudiodekker/changelog-updater/pull/17))
 - Update the link references when a release is published ([#21](https://github.com/claudiodekker/changelog-updater/pull/21))
 
+### Changed
+
+- Mark breaking changes, leave the changelog alone for backport releases, date a release by when it was published, and keep the case of names like iOS ([#30](https://github.com/claudiodekker/changelog-updater/pull/30))
+
 ### Fixed
 
-- fix(docker): publish images only for version tags ([#15](https://github.com/claudiodekker/changelog-updater/pull/15))
+- Publish images only for version tags ([#15](https://github.com/claudiodekker/changelog-updater/pull/15))
 - Write the default title and description into an empty changelog ([#20](https://github.com/claudiodekker/changelog-updater/pull/20))
 - Add a pull request's entry only on the event that closes it ([#28](https://github.com/claudiodekker/changelog-updater/pull/28))
 - Recognise two-part versions, and start comparing after a first release ([#29](https://github.com/claudiodekker/changelog-updater/pull/29))
