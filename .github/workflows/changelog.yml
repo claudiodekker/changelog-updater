@@ -44,6 +44,13 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: echo "tag=$(git describe --tags --abbrev=0 --match 'v*.*.*' "$TAG^")" >> "$GITHUB_OUTPUT"
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
       - name: Install dependencies
         run: composer install --no-dev --no-interaction --no-progress
 
