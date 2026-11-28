@@ -3,6 +3,7 @@
 namespace ClaudioDekker\ChangelogUpdater;
 
 use ClaudioDekker\ChangelogUpdater\Components\Anchor;
+use ClaudioDekker\ChangelogUpdater\Components\LinkReferences;
 use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Exceptions\ReleaseNotFoundException;
 use Illuminate\Support\Collection;
@@ -21,6 +22,11 @@ class Changelog implements Stringable
     protected Collection $releases;
 
     /**
+     * The link reference definitions that end the changelog.
+     */
+    protected LinkReferences $linkReferences;
+
+    /**
      * Create a new changelog with the given title and description, or the Keep a Changelog defaults.
      */
     protected function __construct(?string $title = null, ?string $description = null)
@@ -29,6 +35,7 @@ class Changelog implements Stringable
         $this->description = $description ?? "All notable changes to this project will be documented in this file.\n\nThe format is based on ".Anchor::make('https://keepachangelog.com/en/1.1.0/', 'Keep a Changelog').",\nand this project adheres to ".Anchor::make('https://semver.org/spec/v2.0.0.html', 'Semantic Versioning').'.';
         $this->unreleased = Release::make('Unreleased');
         $this->releases = new Collection();
+        $this->linkReferences = LinkReferences::make();
     }
 
     public static function make(?string $title = null, ?string $description = null): static
@@ -46,6 +53,16 @@ class Changelog implements Stringable
     public function setUnreleased(Release $release): self
     {
         $this->unreleased = $release;
+
+        return $this;
+    }
+
+    /**
+     * Set the link reference definitions that end the changelog.
+     */
+    public function setLinkReferences(LinkReferences $linkReferences): self
+    {
+        $this->linkReferences = $linkReferences;
 
         return $this;
     }
@@ -105,6 +122,55 @@ class Changelog implements Stringable
         return $this;
     }
 
+    /**
+     * Release the unreleased changes as the version of the given tag, dated on the given day.
+     *
+     * In a changelog that links its versions through link references, the heading links to the version through
+     * a new reference. Otherwise, it links to the release page inline.
+     */
+    public function cutVersion(string $tag, string $releaseLink, string $date): self
+    {
+        if (! $this->linksVersionsThroughReferences()) {
+            return $this->cutRelease("[$tag]($releaseLink) - $date");
+        }
+
+        $label = $this->versionLabel($tag);
+
+        $this->linkReferences->addRelease(label: $label, tag: $tag, releaseLink: $releaseLink);
+
+        return $this->cutRelease("[$label] - $date");
+    }
+
+    /**
+     * Determine if the changelog links its version headings through link references.
+     *
+     * Before the first release, only an unreleased reference shows this.
+     */
+    protected function linksVersionsThroughReferences(): bool
+    {
+        $latest = $this->releases->first();
+        if (! $latest) {
+            return $this->linkReferences->hasUnreleased();
+        }
+
+        return ! $latest->hasInlineLink() && ! $this->linkReferences->isEmpty();
+    }
+
+    /**
+     * Get the version of the given tag, written the way the latest release's heading writes its version.
+     */
+    protected function versionLabel(string $tag): string
+    {
+        $latest = $this->releases->first();
+        if (! $latest) {
+            return $tag;
+        }
+
+        $version = ltrim($tag, 'vV');
+
+        return $latest->hasVersionPrefix() ? "v$version" : $version;
+    }
+
     public function __toString()
     {
         $built = '# '.$this->title."\n\n";
@@ -121,7 +187,13 @@ class Changelog implements Stringable
                 ->implode("\n");
         }
 
-        return rtrim($built, "\n")."\n";
+        $built = rtrim($built, "\n")."\n";
+
+        if (! $this->linkReferences->isEmpty()) {
+            $built .= "\n".$this->linkReferences."\n";
+        }
+
+        return $built;
     }
 
     public function unreleased(): Release

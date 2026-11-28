@@ -80,6 +80,54 @@ To use your own labels, give the action a map of `label: Section` pairs, one per
 
 A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A tag that is not a version, such as `nightly`, fails the step.
 
+A changelog that links its version headings through link references at the end of the file, as the [Keep a Changelog example](https://keepachangelog.com/en/1.1.0/) does, keeps them. The new heading links through a new reference instead, and the version is written the way the headings before it write theirs, with or without a leading `v`. When `[unreleased]` compares the previous tag with `HEAD`, the new reference compares the previous tag with the new one, and `[unreleased]` moves on to the new tag. Publishing `v1.4.0` turns this:
+
+```markdown
+## [Unreleased]
+
+### Added
+
+- Add dark mode ([#42](https://github.com/acme/app/pull/42))
+
+
+## [1.3.0] - 2026-10-02
+
+### Fixed
+
+- Fix the login redirect ([#40](https://github.com/acme/app/pull/40))
+
+[unreleased]: https://github.com/acme/app/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/acme/app/compare/v1.2.0...v1.3.0
+```
+
+into this:
+
+```markdown
+## [Unreleased]
+
+
+## [1.4.0] - 2026-11-28
+
+### Added
+
+- Add dark mode ([#42](https://github.com/acme/app/pull/42))
+
+
+## [1.3.0] - 2026-10-02
+
+### Fixed
+
+- Fix the login redirect ([#40](https://github.com/acme/app/pull/40))
+
+[unreleased]: https://github.com/acme/app/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/acme/app/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/acme/app/compare/v1.2.0...v1.3.0
+```
+
+Without such an `[unreleased]` reference, the new reference links to the release's page.
+
+A changelog whose latest heading links inline keeps getting inline links, even when other references, such as `[@bob]: https://github.com/bob`, end the file. Those stay as they are. Before the first release, only an `[unreleased]` reference makes the heading link through a reference.
+
 The heading is committed after the release is published, so the tagged commit itself still lists those entries under "Unreleased". If the tag must include the finished changelog, add the heading yourself before you create the release, and the action leaves it as it is.
 
 ## Requiring a changelog entry

@@ -383,6 +383,20 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_links_the_release_heading_through_a_link_reference_when_the_changelog_ends_in_them(): void
+    {
+        file_put_contents($this->changelog, $this->loadFixture('keep-a-changelog.md'));
+
+        $exitCode = $this->runAction($this->publishedRelease('v1.2.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            str_replace('2026-11-28', gmdate('Y-m-d'), $this->loadFixture('keep-a-changelog-released.md')),
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
     public function it_leaves_the_changelog_alone_when_it_already_holds_the_release(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('1.2.0'));

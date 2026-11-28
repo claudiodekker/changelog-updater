@@ -153,6 +153,25 @@ class ChangelogTest extends TestCase
     }
 
     /** @test */
+    public function it_keeps_the_link_references_at_the_end_when_an_entry_is_added(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n[@octocat]: https://github.com/octocat\n");
+
+        $changelog->unreleased()->section('added')->addEntry('Second entry');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n".
+            "### Added\n\n".
+            "- First entry\n".
+            "- Second entry\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n".
+            "[@octocat]: https://github.com/octocat\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
     public function it_can_reconcile_duplicate_sections_on_change(): void
     {
         $changeLogWithDup = ChangelogParser::parse($this->loadFixture('changelog-with-duplicate-added.md'));
@@ -187,6 +206,204 @@ class ChangelogTest extends TestCase
             "- Old fix\n",
             (string) $changelog
         );
+    }
+
+    /** @test */
+    public function it_releases_a_version_through_its_link_reference_and_moves_the_unreleased_comparison_on(): void
+    {
+        $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
+
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/olivierlacan/keep-a-changelog/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame($this->loadFixture('keep-a-changelog-released.md'), (string) $changelog);
+    }
+
+    /** @test */
+    public function it_writes_the_version_with_a_v_prefix_when_the_existing_headings_have_one(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [v1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[unreleased]: https://github.com/acme/app/compare/v1.1.0...HEAD\n[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
+
+        $changelog->cutVersion(
+            tag: '1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [v1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [v1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/1.2.0...HEAD\n".
+            "[v1.2.0]: https://github.com/acme/app/compare/v1.1.0...1.2.0\n".
+            "[v1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_version_reference_to_the_release_page_without_an_unreleased_comparison(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n");
+
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[1.2.0]: https://github.com/acme/app/releases/tag/v1.2.0\n".
+            "[1.1.0]: https://github.com/acme/app/releases/tag/v1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_writes_the_version_as_tagged_when_the_changelog_holds_no_release_yet(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First entry\n\n[unreleased]: https://github.com/acme/app/compare/v0.0.0...HEAD\n");
+
+        $changelog->cutVersion(
+            tag: 'v0.1.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v0.1.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [v0.1.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- First entry\n\n".
+            "[unreleased]: https://github.com/acme/app/compare/v0.1.0...HEAD\n".
+            "[v0.1.0]: https://github.com/acme/app/compare/v0.0.0...v0.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_moves_the_unreleased_comparison_on_whatever_the_case_of_its_label(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## [Unreleased]\n\n### Added\n\n- New entry\n\n\n## [1.1.0] - 2025-08-12\n\n### Fixed\n\n- Old fix\n\n[Unreleased]: https://github.com/acme/app/compare/1.1.0...HEAD\n[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n");
+
+        $changelog->cutVersion(
+            tag: '1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## [Unreleased]\n\n\n".
+            "## [1.2.0] - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [1.1.0] - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "[Unreleased]: https://github.com/acme/app/compare/1.2.0...HEAD\n".
+            "[1.2.0]: https://github.com/acme/app/compare/1.1.0...1.2.0\n".
+            "[1.1.0]: https://github.com/acme/app/releases/tag/1.1.0\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_version_heading_inline_when_the_changelog_has_no_link_references(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $changelog->cutVersion(
+            tag: 'v1.3.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.3.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_version_heading_inline_when_the_latest_heading_links_inline_and_other_references_end_the_changelog(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## [v1.1.0](https://github.com/acme/app/releases/tag/v1.1.0) - 2025-08-12\n\n### Fixed\n\n- Old fix by [@bob]\n\n[@bob]: https://github.com/bob\n");
+
+        $changelog->cutVersion(
+            tag: 'v1.2.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v1.2.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v1.2.0](https://github.com/acme/app/releases/tag/v1.2.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## [v1.1.0](https://github.com/acme/app/releases/tag/v1.1.0) - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix by [@bob]\n\n".
+            "[@bob]: https://github.com/bob\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_links_the_first_version_heading_inline_when_no_unreleased_reference_ends_the_changelog(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- First entry by [@bob]\n\n[@bob]: https://github.com/bob\n");
+
+        $changelog->cutVersion(
+            tag: 'v0.1.0',
+            releaseLink: 'https://github.com/acme/app/releases/tag/v0.1.0',
+            date: '2026-11-28',
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v0.1.0](https://github.com/acme/app/releases/tag/v0.1.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- First entry by [@bob]\n\n".
+            "[@bob]: https://github.com/bob\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_determines_if_it_holds_a_release_whose_heading_links_through_a_reference(): void
+    {
+        $changelog = ChangelogParser::parse($this->loadFixture('keep-a-changelog.md'));
+
+        $this->assertTrue($changelog->hasRelease('v1.1.1'));
+        $this->assertTrue($changelog->hasRelease('1.1.0'));
+        $this->assertFalse($changelog->hasRelease('v1.2.0'));
     }
 
     /** @test */

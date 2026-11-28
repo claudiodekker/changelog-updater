@@ -4,6 +4,7 @@ namespace ClaudioDekker\ChangelogUpdater;
 
 use ClaudioDekker\ChangelogUpdater\Components\Anchor;
 use ClaudioDekker\ChangelogUpdater\Components\Entry;
+use ClaudioDekker\ChangelogUpdater\Components\LinkReferences;
 use ClaudioDekker\ChangelogUpdater\Components\Release;
 use ClaudioDekker\ChangelogUpdater\Components\Section;
 use Illuminate\Support\Str;
@@ -49,9 +50,11 @@ class ChangelogParser
 
     public function process(): Changelog
     {
+        $linkReferences = $this->parseLinkReferences();
+
         [$title, $description] = $this->parseChangelogHeader();
 
-        $changelog = Changelog::make($title, $description);
+        $changelog = Changelog::make($title, $description)->setLinkReferences($linkReferences);
 
         if ($unreleased = $this->parseRelease()) {
             Str::startsWith(Str::lower($unreleased->title), ['unreleased', '[unreleased'])
@@ -64,6 +67,32 @@ class ChangelogParser
         }
 
         return $changelog;
+    }
+
+    /**
+     * Take the link reference definitions that end the changelog off its lines.
+     */
+    protected function parseLinkReferences(): LinkReferences
+    {
+        $references = [];
+
+        while ($this->lines !== []) {
+            $line = trim(end($this->lines));
+            if ($line === '') {
+                array_pop($this->lines);
+
+                continue;
+            }
+
+            if (! preg_match('/^\[([^\]]+)\]:\s*(.+)$/', $line, $reference)) {
+                break;
+            }
+
+            array_pop($this->lines);
+            $references = [$reference[1] => $reference[2]] + $references;
+        }
+
+        return LinkReferences::make($references);
     }
 
     protected function parseChangelogHeader(): array

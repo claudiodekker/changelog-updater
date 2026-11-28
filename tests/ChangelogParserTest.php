@@ -31,6 +31,7 @@ class ChangelogParserTest extends TestCase
             ['laravel-framework-10.md'],
             ['tailwindcss.md'],
             ['inertia.md'],
+            ['keep-a-changelog.md'],
         ];
     }
 
