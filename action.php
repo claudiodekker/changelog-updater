@@ -1,6 +1,6 @@
 <?php
 
-require '/app/vendor/autoload.php';
+require __DIR__.'/vendor/autoload.php';
 
 if (count($argv) < 5) {
     echo 'Usage: php action.php <changelog-contents> <section> <entry-title> [entry-link]';
