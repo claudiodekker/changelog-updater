@@ -115,6 +115,46 @@ class ChangelogParserTest extends TestCase
     }
 
     /** @test */
+    public function it_reads_a_title_underlined_with_equals_signs_as_the_title(): void
+    {
+        $changelog = ChangelogParser::parse("Release notes\n=============\n\nEvery change to this project.\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
+
+        $this->assertSame(
+            "# Release notes\n\n".
+            "Every change to this project.\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## v1.0.0 - 2025-01-01\n\n".
+            "### Fixed\n\n".
+            "- First fix\n",
+            (string) $changelog,
+        );
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider changelogsWithoutTitle
+     */
+    public function it_keeps_the_lines_before_the_first_release_as_the_description_under_the_default_title(string $header): void
+    {
+        $changelog = ChangelogParser::parse($header."\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.0.0 - 2025-01-01\n\n### Fixed\n\n- First fix\n");
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            $header."\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## v1.0.0 - 2025-01-01\n\n".
+            "### Fixed\n\n".
+            "- First fix\n",
+            (string) $changelog,
+        );
+    }
+
+    /** @test */
     public function it_reads_a_release_description_after_several_blank_lines(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## v1.0.0 - 2025-01-01\n\n\n\nThe first release.\n\n### Added\n\n- First entry\n");
@@ -138,6 +178,17 @@ class ChangelogParserTest extends TestCase
         return [
             'an empty string' => [''],
             'blank lines only' => ["\n  \n\t\n"],
+        ];
+    }
+
+    /**
+     * Get the lines a changelog without a title opens with.
+     */
+    public static function changelogsWithoutTitle(): array
+    {
+        return [
+            'prose' => ["Every change to this project.\nWritten by hand."],
+            'a hash without a space' => ['#Changelog'],
         ];
     }
 }
