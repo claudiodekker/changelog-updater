@@ -136,7 +136,7 @@ The heading is committed after the release is published, so the tagged commit it
 
 ## Requiring a changelog entry
 
-To stop pull requests from merging without a place in the changelog, add the `pull_request` trigger to the same workflow:
+To also check pull requests while they are open, add the `pull_request` trigger:
 
 ```yaml
 on:
@@ -148,7 +148,22 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request. With rulesets, under Settings, Rules, Rulesets, add a ruleset that targets your default branch, turn on "Require status checks to pass", and add the `changelog` job there instead.
+A pull request passes when a label or its title's type is in the table above, and fails otherwise.
+
+A ruleset that requires this check, or a branch that takes no direct pushes, also rejects the changelog commit the action pushes after a merge. Either:
+
+- **Push with a deploy key:** use [`examples/required-check.yml`](examples/required-check.yml) as your workflow, and follow the three setup steps at its top.
+- **Open a pull request instead:** set `commit: false` and add a pull request step, with `pull-requests: write` and "Allow GitHub Actions to create and approve pull requests" turned on. Pull requests opened by a workflow get no checks, so this one needs a bypass to merge.
+
+  ```yaml
+        - uses: claudiodekker/changelog-updater@v2
+          with:
+            commit: false
+        - uses: peter-evans/create-pull-request@v7
+          with:
+            branch: changelog
+            title: "chore: update changelog"
+  ```
 
 ## Configuration
 
@@ -160,19 +175,7 @@ Every input is optional.
 | `entry-position` | `bottom`         | Where a new entry goes in its section: `top` or `bottom`.                   |
 | `labels`         | The table above  | Your own labels, one `label: Section` pair per line.                        |
 | `prereleases`    | `false`          | Whether a published pre-release also gets a heading.                        |
-| `commit`         | `true`           | Whether the action commits and pushes the changelog. Set it to `false` to commit it in a later step yourself. |
-
-On a default branch that does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead. That step needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
-
-```yaml
-      - uses: claudiodekker/changelog-updater@v2
-        with:
-          commit: false
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: changelog
-          title: Update changelog
-```
+| `commit`         | `true`           | Whether the action commits and pushes the changelog. Set it to `false` to commit it in a later step yourself, as in [Requiring a changelog entry](#requiring-a-changelog-entry). |
 
 ## Upgrading from v1
 

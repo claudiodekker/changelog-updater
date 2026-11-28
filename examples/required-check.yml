@@ -1,0 +1,79 @@
+# A changelog workflow for a repository that requires the `changelog` check.
+#
+# A required check also rejects the changelog commit the action pushes after a
+# merge, so this workflow pushes it with a deploy key that the ruleset lets
+# through. Set it up once:
+#
+# 1. Run `ssh-keygen -t ed25519 -N '' -f changelog-key`. Add `changelog-key.pub`
+#    under Settings → Deploy keys with write access, add `changelog-key` as the
+#    secret `CHANGELOG_DEPLOY_KEY`, and delete both files. If others have write
+#    access, add the secret to an environment limited to your default branch and
+#    release tags instead, and give the `push` job `environment:` with its name.
+# 2. Save this file as `.github/workflows/changelog.yml`.
+# 3. Under Settings → Rules → Rulesets, require the `changelog` check for your
+#    default branch and add deploy keys to the bypass list, and to that of any
+#    other ruleset that blocks pushes to it. That lets every write deploy key
+#    through, so keep this one the only one. A classic branch protection rule
+#    cannot let a deploy key through, so if one requires the check or blocks
+#    pushes to your default branch, move those settings into the ruleset.
+
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, edited, labeled, unlabeled, reopened, synchronize]
+  pull_request_target:
+    types: [closed]
+  release:
+    types: [published]
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: claudiodekker/changelog-updater@v2
+        with:
+          commit: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: CHANGELOG.md
+
+  # Holds the deploy key, so it runs nothing but git, and takes only
+  # CHANGELOG.md from the job above.
+  push:
+    needs: changelog
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: changelog
+          path: ${{ runner.temp }}/changelog
+      - env:
+          COMMIT: ${{ needs.changelog.outputs.commit }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          cp "$RUNNER_TEMP/changelog/CHANGELOG.md" CHANGELOG.md
+          git diff --quiet -- CHANGELOG.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update changelog' -- CHANGELOG.md
+          git push origin HEAD:${{ github.event.repository.default_branch }}
