@@ -136,11 +136,7 @@ The heading is committed after the release is published, so the tagged commit it
 
 ## Requiring a changelog entry
 
-The action can also check pull requests while they are open, so each one gets a place in the changelog before it merges. Most repositories only need the first step. The second makes the check block merging, and the third covers a default branch that takes no direct pushes at all.
-
-### Checking pull requests
-
-Add the `pull_request` trigger to the workflow from Setup:
+To check pull requests while they are open, add the `pull_request` trigger to the same workflow:
 
 ```yaml
 on:
@@ -152,17 +148,15 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Every pull request now shows the result, and merging is not blocked.
+On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change.
 
-### Requiring the check before merging
+### Making the check required
 
-A required check also applies to pushes. The changelog commit the action pushes after a merge has no passing check of its own, so GitHub rejects it when it is pushed with the workflow's token. A ruleset, unlike a classic branch protection rule, can let a deploy key past the check:
+A required check also blocks the action's own changelog push after a merge, so the push has to use a deploy key that the rule lets through:
 
-1. Create a key pair: `ssh-keygen -t ed25519 -N '' -C changelog -f changelog-key`.
-2. Under Settings → Deploy keys, add `changelog-key.pub` and turn on "Allow write access".
-3. Under Settings → Secrets and variables → Actions, add the contents of `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`. Anyone with write access can read repository secrets, so if others have it, add the key to an environment instead: under Settings → Environments, create one named `changelog`, limit its deployment branches and tags to your default branch and your release tags, add `CHANGELOG_DEPLOY_KEY` there, and give the `push` job below `environment: changelog`. Then delete both files.
-4. Replace the workflow from Setup with the one below.
-5. Under Settings → Rules → Rulesets, create a ruleset for your default branch with "Require status checks to pass" and the `changelog` check, which is listed once it has run on a pull request, and add deploy keys to its bypass list. Every deploy key with write access then passes the ruleset, so keep this one the only one. If a classic branch protection rule under Settings → Branches already requires the check, remove the check from that rule, since a deploy key cannot be let past it.
+1. Create a key pair with `ssh-keygen -t ed25519 -N '' -f changelog-key`. Under Settings → Deploy keys, add `changelog-key.pub` with write access, and under Settings → Secrets and variables → Actions, add `changelog-key` as the secret `CHANGELOG_DEPLOY_KEY`.
+2. Replace the workflow from Setup with the one below.
+3. Under Settings → Rules → Rulesets, add a ruleset for your default branch that requires the `changelog` check, and add deploy keys to its bypass list. A classic branch protection rule cannot let a deploy key through, so remove the check from one if you have it.
 
 ```yaml
 name: Changelog
@@ -178,8 +172,6 @@ on:
 jobs:
   changelog:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
       commit: ${{ steps.commit.outputs.sha }}
     steps:
@@ -202,8 +194,6 @@ jobs:
     needs: changelog
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -214,24 +204,22 @@ jobs:
           name: changelog
           path: ${{ runner.temp }}/changelog
       - env:
-          BRANCH: ${{ github.event.repository.default_branch }}
           COMMIT: ${{ needs.changelog.outputs.commit }}
         run: |
-          test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "$BRANCH moved since the changelog was written."; exit 1; }
+          test "$(git rev-parse HEAD)" = "$COMMIT"
           cp "$RUNNER_TEMP/changelog/CHANGELOG.md" CHANGELOG.md
           git diff --quiet -- CHANGELOG.md && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add CHANGELOG.md
-          git commit -m 'Update changelog'
-          git push origin "HEAD:refs/heads/$BRANCH"
+          git commit -m 'Update changelog' -- CHANGELOG.md
+          git push origin HEAD:${{ github.event.repository.default_branch }}
 ```
 
-The first job runs the action without the key, and its `changelog` check is the one the ruleset requires. The second job only runs after a merge or a release, and pushes the updated changelog with the key. The key never sits in the same job as the action and its dependencies, because a deploy key on the bypass list can push past every rule in the ruleset, and it does not expire. The second job checks out the default branch itself and pushes only when it is still the commit the first job worked on, and takes nothing from the first job but `CHANGELOG.md`, so neither a branch that moved in between nor anything running in the first job can choose what lands on it. An environment narrows who can reach the key, but a collaborator who can merge a workflow or create a release tag still can, unless the environment requires a reviewer or a tag ruleset limits who creates release tags.
+The key is only used in the `push` job, which writes nothing but `CHANGELOG.md`. If others have write access to your repository, keep the key in an environment limited to your default branch instead of a repository secret.
 
 ### Branches that take no direct pushes
 
-When your default branch accepts no direct pushes at all, set `commit: false` and open a pull request with the change in a later step instead. That step needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
+Set `commit: false` and open a pull request with the change instead. The job needs `pull-requests: write`, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
 
 ```yaml
       - uses: claudiodekker/changelog-updater@v2
