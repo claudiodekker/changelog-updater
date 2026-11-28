@@ -76,6 +76,32 @@ class Changelog implements Stringable
         return $release;
     }
 
+    /**
+     * Determine if the changelog holds a release for the given version.
+     *
+     * @throws \PharIo\Version\InvalidVersionException
+     */
+    public function hasRelease(string $version): bool
+    {
+        $version = (new Version($version))->getVersionString();
+
+        return $this->releases->contains(fn (Release $release) => $release->version() === $version);
+    }
+
+    /**
+     * Release the unreleased changes under the given title, and start an empty unreleased section above them.
+     */
+    public function cutRelease(string $title): self
+    {
+        $unreleasedTitle = $this->unreleased->title;
+
+        $this->unreleased->title = $title;
+        $this->releases->prepend($this->unreleased);
+        $this->unreleased = Release::make($unreleasedTitle);
+
+        return $this;
+    }
+
     public function __toString()
     {
         $built = '# '.$this->title."\n\n";

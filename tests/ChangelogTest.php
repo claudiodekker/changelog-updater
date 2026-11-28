@@ -168,4 +168,35 @@ class ChangelogTest extends TestCase
 
         $this->assertSame($expected, $actual);
     }
+
+    /** @test */
+    public function it_releases_the_unreleased_changes_under_a_new_heading(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### Added\n\n- New entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $changelog->cutRelease('[v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-11-28');
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n\n".
+            "## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-11-28\n\n".
+            "### Added\n\n".
+            "- New entry\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            (string) $changelog
+        );
+    }
+
+    /** @test */
+    public function it_determines_if_it_holds_a_release_for_the_exact_version(): void
+    {
+        $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - 2026-11-01\n\n### Added\n\n- Beta entry\n\n\n## 1.2.10 - 2025-08-12\n\n### Fixed\n\n- Old fix\n");
+
+        $this->assertTrue($changelog->hasRelease('v1.3.0-beta.1'));
+        $this->assertTrue($changelog->hasRelease('v1.2.10'));
+        $this->assertFalse($changelog->hasRelease('v1.3.0'));
+        $this->assertFalse($changelog->hasRelease('1.2.1'));
+    }
 }
