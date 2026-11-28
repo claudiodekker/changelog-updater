@@ -112,22 +112,42 @@ class ChangelogParser
     }
 
     /**
-     * Take the title and description off the changelog's lines, or nothing when the changelog does not open with a title.
+     * Take the title and description off the lines before the changelog's first release.
+     *
+     * The title is null when those lines open without one, and both are null when there are no such lines.
      *
      * @return array{0: ?string, 1: ?string}
      */
     protected function parseChangelogHeader(): array
     {
-        if (! Str::startsWith($this->lines[0] ?? '', '# ')) {
+        if ($this->lines === [] || Str::startsWith($this->lines[0], '## ')) {
             return [null, null];
         }
 
         $chunk = $this->extract($this->lines, '## ');
 
-        $title = Str::after(array_shift($chunk), '# ');
+        $title = $this->parseTitle($chunk);
         $description = $this->toParagraph($chunk);
 
         return [$title, $description];
+    }
+
+    /**
+     * Take the title, written as "# Title" or underlined with equals signs, off the start of the header's lines.
+     */
+    protected function parseTitle(array &$header): ?string
+    {
+        if (Str::startsWith($header[0], '# ')) {
+            return Str::after(array_shift($header), '# ');
+        }
+
+        if (preg_match('/^ {0,3}=+[ \t]*$/', $header[1] ?? '')) {
+            [$title] = array_splice($header, 0, 2);
+
+            return trim($title);
+        }
+
+        return null;
     }
 
     protected function parseRelease(): ?Release
