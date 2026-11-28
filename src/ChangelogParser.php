@@ -24,7 +24,7 @@ class ChangelogParser
      */
     public function __construct(string $content)
     {
-        $content = Str::replaceStart("\u{FEFF}", '', $content);
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
         $content = preg_replace('/^\s*\n/', '', $content);
 
         $this->lines = trim($content) === '' ? [] : explode("\n", $content);
