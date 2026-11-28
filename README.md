@@ -86,8 +86,21 @@ Every input is optional.
 | `file`           | `./CHANGELOG.md`                              | The changelog file.                                                         |
 | `entry-position` | `bottom`                                      | Where a new entry goes in its section: `top` or `bottom`.                   |
 | `labels`         | The map above                                 | The labels that map to each section.                                        |
-| `release-link`   | The release's URL                             | The link on the release heading, such as a comparison with the last release. |
-| `commit`         | `true`                                        | Whether to commit and push the changelog. Set it to `false` to do it yourself. |
+| `commit`         | `true`                                        | Whether the action commits and pushes the changelog. Set it to `false` to leave the change for a later step to commit, such as on a protected branch. |
+
+### Protected branches
+
+When your default branch does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead, which also needs `pull-requests: write` in the job's permissions:
+
+```yaml
+      - uses: claudiodekker/changelog-updater@v2
+        with:
+          commit: false
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changelog
+          title: Update changelog
+```
 
 ### Releases and tags
 

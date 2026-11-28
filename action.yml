@@ -24,13 +24,10 @@ inputs:
   labels:
     required: false
     description: 'A map of pull request labels to changelog sections, one "label: Section" pair per line, replacing the default map'
-  release-link:
-    required: false
-    description: 'The link to add to a release heading. Defaults to the release''s URL'
   commit:
     required: false
     default: 'true'
-    description: 'Whether to commit and push the updated changelog'
+    description: 'Whether to commit and push the updated changelog. Set it to false to commit it yourself in a later step, such as on a protected branch'
 
 branding:
   icon: 'align-right'
@@ -51,7 +48,6 @@ runs:
         INPUT_ENTRY_LINK: ${{ inputs.entry-link }}
         INPUT_ENTRY_POSITION: ${{ inputs.entry-position }}
         INPUT_LABELS: ${{ inputs.labels }}
-        INPUT_RELEASE_LINK: ${{ inputs.release-link }}
 
     - name: Commit the changelog
       if: inputs.commit == 'true'
