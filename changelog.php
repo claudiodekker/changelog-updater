@@ -107,9 +107,9 @@ function checkPullRequest(array $pullRequest): never
 }
 
 /**
- * Move the changelog's unreleased changes under a heading for the published release.
+ * Move the changelog's unreleased changes under a heading for the published release, dated the day it was published.
  *
- * @param  array{tag_name: string, html_url: string, prerelease: bool}  $release
+ * @param  array{tag_name: string, html_url: string, prerelease: bool, published_at?: string|null}  $release
  */
 function cutRelease(Changelog $changelog, array $release): void
 {
@@ -135,7 +135,8 @@ function cutRelease(Changelog $changelog, array $release): void
 
     $link = input('RELEASE_LINK') ?? $release['html_url'];
 
-    $date = gmdate('Y-m-d');
+    $publishedAt = new DateTimeImmutable($release['published_at'] ?? 'now');
+    $date = $publishedAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d');
 
     $changelog->cutVersion(tag: $version, releaseLink: $link, date: $date);
 }

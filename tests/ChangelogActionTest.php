@@ -394,6 +394,24 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_dates_the_release_heading_with_the_utc_day_the_release_was_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0', publishedAt: '2026-03-02T01:30:00+02:00'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - 2026-03-01\n", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_dates_the_release_heading_with_the_utc_day_of_the_run_when_the_event_has_no_publish_time(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("\n## [v1.3.0](https://github.com/acme/app/releases/tag/v1.3.0) - ".gmdate('Y-m-d')."\n", file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_links_the_release_heading_to_the_given_release_link(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('v1.3.0'), ['RELEASE_LINK' => 'https://github.com/acme/app/compare/v1.2.0...v1.3.0']);
@@ -500,13 +518,13 @@ class ChangelogActionTest extends TestCase
     }
 
     /**
-     * Get the event of a published release, or pre-release, with the given tag.
+     * Get the event of a published release, or pre-release, with the given tag and the time it was published.
      *
      * @return array<string, mixed>
      */
-    protected function publishedRelease(string $tag, bool $prerelease = false): array
+    protected function publishedRelease(string $tag, bool $prerelease = false, ?string $publishedAt = null): array
     {
-        return [
+        $event = [
             'action' => 'published',
             'release' => [
                 'html_url' => "https://github.com/acme/app/releases/tag/$tag",
@@ -514,6 +532,12 @@ class ChangelogActionTest extends TestCase
                 'tag_name' => $tag,
             ],
         ];
+
+        if ($publishedAt) {
+            $event['release']['published_at'] = $publishedAt;
+        }
+
+        return $event;
     }
 
     /**

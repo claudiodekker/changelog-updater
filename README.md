@@ -37,7 +37,7 @@ When a pull request titled `feat: add dark mode` is merged, the action adds it u
 - Add dark mode ([#42](https://github.com/acme/app/pull/42))
 ```
 
-When you then publish the `v1.4.0` release, those entries move under a heading for it, dated the day the action ran:
+When you then publish the `v1.4.0` release, those entries move under a heading for it, dated the day the release was published, in UTC:
 
 ```markdown
 ## Unreleased
