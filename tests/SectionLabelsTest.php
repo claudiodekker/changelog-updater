@@ -19,13 +19,13 @@ class SectionLabelsTest extends TestCase
         $this->assertSame('Fixed', $labels->sectionFor(['fix']));
         $this->assertSame('Fixed', $labels->sectionFor(['patch']));
         $this->assertSame('Changed', $labels->sectionFor(['change']));
-        $this->assertSame('Optimized', $labels->sectionFor(['optimization']));
-        $this->assertSame('Optimized', $labels->sectionFor(['improvement']));
-        $this->assertSame('Optimized', $labels->sectionFor(['performance']));
-        $this->assertSame('Optimized', $labels->sectionFor(['refactor']));
+        $this->assertSame('Changed', $labels->sectionFor(['optimization']));
+        $this->assertSame('Changed', $labels->sectionFor(['improvement']));
+        $this->assertSame('Changed', $labels->sectionFor(['performance']));
+        $this->assertSame('Changed', $labels->sectionFor(['refactor']));
         $this->assertSame('Deprecated', $labels->sectionFor(['deprecation']));
         $this->assertSame('Deprecated', $labels->sectionFor(['deprecated']));
-        $this->assertSame('Reverted', $labels->sectionFor(['revert']));
+        $this->assertSame('Changed', $labels->sectionFor(['revert']));
         $this->assertSame('Removed', $labels->sectionFor(['removal']));
         $this->assertSame('Security', $labels->sectionFor(['security']));
     }
@@ -44,6 +44,14 @@ class SectionLabelsTest extends TestCase
         $section = SectionLabels::default()->sectionFor(['documentation', 'question']);
 
         $this->assertNull($section);
+    }
+
+    /** @test */
+    public function it_lists_its_labels_in_alphabetical_order(): void
+    {
+        $labels = SectionLabels::parse("kind/feature: Added\nKind/Bug: Fixed")->labels();
+
+        $this->assertSame(['kind/bug', 'kind/feature'], $labels);
     }
 
     /** @test */

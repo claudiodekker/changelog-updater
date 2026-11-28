@@ -15,6 +15,11 @@ class ChangelogActionTest extends TestCase
     protected string $changelog;
 
     /**
+     * The output of the last run of the action.
+     */
+    protected string $output = '';
+
+    /**
      * Write the changelog the action starts from.
      */
     protected function setUp(): void
@@ -88,6 +93,189 @@ class ChangelogActionTest extends TestCase
         $exitCode = $this->runAction($this->mergedPullRequest(['documentation']));
 
         $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_adds_a_merged_pull_request_to_the_section_of_its_title_type(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'feat(action): add a thing'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- Existing entry\n".
+            "- Add a thing ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## v1.2.0 - 2025-08-12\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_puts_the_label_section_over_the_title_type_and_removes_the_prefix(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug'], 'feat(docker): publish images only for version tags'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n\n### Fixed\n\n- Publish images only for version tags ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_maps_a_breaking_change_title_like_its_type(): void
+    {
+        $this->runAction($this->mergedPullRequest([], 'feat!: drop PHP 8.1'));
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'fix(api)!: reject empty names'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("### Added\n\n- Existing entry\n- Drop PHP 8.1 ([#42](https://github.com/acme/app/pull/42))\n\n### Fixed\n\n- Reject empty names ([#42](https://github.com/acme/app/pull/42))\n\n\n## v1.2.0", file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_adds_performance_refactor_and_revert_changes_under_changed(): void
+    {
+        foreach (['perf: speed up the parser', 'refactor: split the parser', 'revert: undo the parser split'] as $title) {
+            $this->runAction($this->mergedPullRequest([], $title));
+        }
+
+        foreach (['improvement', 'optimization', 'performance', 'refactor', 'revert'] as $label) {
+            $this->runAction($this->mergedPullRequest([$label], "Apply the $label"));
+        }
+
+        $this->assertStringContainsString(
+            "### Added\n\n".
+            "- Existing entry\n\n".
+            "### Changed\n\n".
+            "- Speed up the parser ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Split the parser ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Undo the parser split ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the improvement ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the optimization ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the performance ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the refactor ([#42](https://github.com/acme/app/pull/42))\n".
+            "- Apply the revert ([#42](https://github.com/acme/app/pull/42))\n\n\n".
+            "## v1.2.0",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_writes_the_keep_a_changelog_sections_in_order_followed_by_other_sections_alphabetically(): void
+    {
+        file_put_contents($this->changelog, "# Changelog\n\n## Unreleased\n\n### Reverted\n\n- Old revert\n\n### Security\n\n- Old patch\n\n### Fixed\n\n- Old fix\n\n### Optimized\n\n- Old speed-up\n\n### Added\n\n- Old feature\n");
+
+        $exitCode = $this->runAction($this->mergedPullRequest(['change'], 'Rework the settings page'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n".
+            "## Unreleased\n\n".
+            "### Added\n\n".
+            "- Old feature\n\n".
+            "### Changed\n\n".
+            "- Rework the settings page ([#42](https://github.com/acme/app/pull/42))\n\n".
+            "### Fixed\n\n".
+            "- Old fix\n\n".
+            "### Security\n\n".
+            "- Old patch\n\n".
+            "### Optimized\n\n".
+            "- Old speed-up\n\n".
+            "### Reverted\n\n".
+            "- Old revert\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_the_title_type_gets_no_entry(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['documentation'], 'docs: fix a typo'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_the_title_type_is_unknown(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest([], 'wip: add dark mode'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_leaves_the_changelog_alone_when_a_merged_pull_request_has_the_skip_label(): void
+    {
+        $exitCode = $this->runAction($this->mergedPullRequest(['bug', 'Skip-Changelog'], 'feat: add a thing'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_whose_label_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation', 'bug']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_whose_title_type_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'feat(action): add a thing'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_whose_title_type_gets_no_entry(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest([], 'docs: fix a typo'));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_passes_an_open_pull_request_with_the_skip_label(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['skip-changelog']));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_fails_an_open_pull_request_when_neither_a_label_nor_the_title_maps_to_a_section(): void
+    {
+        $exitCode = $this->runAction($this->openPullRequest(['documentation'], 'wip: add dark mode'));
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+        $this->assertSame(
+            'Neither a label nor the title of the pull request maps to a changelog section. '.
+            'Add one of the labels [bug, bugfix, change, deprecated, deprecation, enhancement, feature, fix, improvement, optimization, patch, performance, refactor, removal, revert, security, skip-changelog], '.
+            'or start the title with one of the types [build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test], as in [feat: add dark mode].',
+            $this->output,
+        );
+    }
+
+    /** @test */
+    public function it_checks_an_open_pull_request_against_the_given_label_map(): void
+    {
+        $passingExitCode = $this->runAction($this->openPullRequest(['kind/feature']), ['LABELS' => "kind/feature: Added\nkind/bug: Fixed"]);
+        $failingExitCode = $this->runAction($this->openPullRequest(['enhancement']), ['LABELS' => "kind/feature: Added\nkind/bug: Fixed"]);
+
+        $this->assertSame(0, $passingExitCode);
+        $this->assertSame(1, $failingExitCode);
+        $this->assertStringContainsString('Add one of the labels [kind/bug, kind/feature, skip-changelog]', $this->output);
         $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
     }
 
@@ -199,12 +387,12 @@ class ChangelogActionTest extends TestCase
     }
 
     /**
-     * Get the event of a merged pull request with the given labels.
+     * Get the event of a merged pull request with the given labels and title.
      *
      * @param  list<string>  $labels
      * @return array<string, mixed>
      */
-    protected function mergedPullRequest(array $labels): array
+    protected function mergedPullRequest(array $labels, string $title = 'Add dark mode'): array
     {
         return [
             'action' => 'closed',
@@ -213,9 +401,26 @@ class ChangelogActionTest extends TestCase
                 'html_url' => 'https://github.com/acme/app/pull/42',
                 'labels' => array_map(fn (string $label) => ['name' => $label], $labels),
                 'merged' => true,
-                'title' => 'Add dark mode',
+                'state' => 'closed',
+                'title' => $title,
             ],
         ];
+    }
+
+    /**
+     * Get the event of an open pull request with the given labels and title.
+     *
+     * @param  list<string>  $labels
+     * @return array<string, mixed>
+     */
+    protected function openPullRequest(array $labels, string $title = 'Add dark mode'): array
+    {
+        $event = $this->mergedPullRequest($labels, $title);
+        $event['action'] = 'edited';
+        $event['pull_request']['merged'] = false;
+        $event['pull_request']['state'] = 'open';
+
+        return $event;
     }
 
     /**
@@ -263,7 +468,7 @@ class ChangelogActionTest extends TestCase
             $env,
         );
 
-        stream_get_contents($pipes[1]);
+        $this->output = stream_get_contents($pipes[1]);
         stream_get_contents($pipes[2]);
 
         $exitCode = proc_close($process);

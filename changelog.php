@@ -4,8 +4,14 @@ require __DIR__.'/vendor/autoload.php';
 
 use ClaudioDekker\ChangelogUpdater\Changelog;
 use ClaudioDekker\ChangelogUpdater\ChangelogParser;
+use ClaudioDekker\ChangelogUpdater\ConventionalTitle;
 use ClaudioDekker\ChangelogUpdater\SectionLabels;
 use PharIo\Version\InvalidVersionException;
+
+/**
+ * The label that keeps a pull request out of the changelog.
+ */
+const SKIP_LABEL = 'skip-changelog';
 
 /**
  * Get the value of an action input, or null when it was left empty.
@@ -37,22 +43,30 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
         finish('The pull request was closed without being merged, so the changelog is left alone.', 0);
     }
 
+    if (isSkipped($pullRequest)) {
+        finish('The pull request has the ['.SKIP_LABEL.'] label, so the changelog is left alone.', 0);
+    }
+
     $position = input('ENTRY_POSITION') ?? 'bottom';
 
     if (! in_array($position, ['bottom', 'top'], true)) {
         finish("Unknown entry position [$position]. Use [top] or [bottom].", 1);
     }
 
-    $title = input('ENTRY_TEXT') ?? $pullRequest['title'] ?? null;
+    $pullRequestTitle = $pullRequest['title'] ?? null;
+    $conventionalTitle = $pullRequestTitle ? ConventionalTitle::parse($pullRequestTitle) : null;
+    $title = input('ENTRY_TEXT') ?? $conventionalTitle?->description() ?? $pullRequestTitle;
 
     if (! $title) {
         finish('There is no entry to add. Run the action on a pull request, or set [entry-text].', 1);
     }
 
-    $sectionName = input('SECTION') ?? sectionForLabels($pullRequest['labels'] ?? []);
+    $sectionName = input('SECTION')
+        ?? sectionLabels()->sectionFor(labelNames($pullRequest))
+        ?? $conventionalTitle?->section();
 
     if (! $sectionName) {
-        finish('No label on the pull request maps to a changelog section, so the changelog is left alone.', 0);
+        finish('Neither a label nor the title of the pull request maps to a changelog section, so the changelog is left alone.', 0);
     }
 
     $link = input('ENTRY_LINK') ?? $pullRequest['html_url'] ?? null;
@@ -63,6 +77,33 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
     } else {
         $section->addEntry($title, $link);
     }
+}
+
+/**
+ * Pass an open pull request whose labels or title decide its place in the changelog, and fail it otherwise.
+ *
+ * @param  array<string, mixed>  $pullRequest
+ */
+function checkPullRequest(array $pullRequest): never
+{
+    if (isSkipped($pullRequest)) {
+        finish('The pull request has the ['.SKIP_LABEL.'] label, so it is left out of the changelog.', 0);
+    }
+
+    $sectionLabels = sectionLabels();
+
+    if ($sectionLabels->sectionFor(labelNames($pullRequest))) {
+        finish('A label on the pull request maps to a changelog section.', 0);
+    }
+
+    if (ConventionalTitle::parse($pullRequest['title'])) {
+        finish('The title of the pull request decides its changelog section.', 0);
+    }
+
+    $labels = implode(', ', [...$sectionLabels->labels(), SKIP_LABEL]);
+    $types = implode(', ', ConventionalTitle::types());
+
+    finish("Neither a label nor the title of the pull request maps to a changelog section. Add one of the labels [$labels], or start the title with one of the types [$types], as in [feat: add dark mode].", 1);
 }
 
 /**
@@ -96,23 +137,40 @@ function cutRelease(Changelog $changelog, array $release): void
 }
 
 /**
- * Get the changelog section of the first pull request label that maps to one.
- *
- * @param  list<array{name: string}>  $labels
+ * Get the map of labels to changelog sections, from the inputs or the default.
  */
-function sectionForLabels(array $labels): ?string
+function sectionLabels(): SectionLabels
 {
     $map = input('LABELS');
 
     try {
-        $sectionLabels = $map ? SectionLabels::parse($map) : SectionLabels::default();
+        return $map ? SectionLabels::parse($map) : SectionLabels::default();
     } catch (InvalidArgumentException $exception) {
         finish($exception->getMessage(), 1);
     }
+}
 
-    $labelNames = array_column($labels, 'name');
+/**
+ * Determine if the pull request has the label that keeps it out of the changelog.
+ *
+ * @param  array<string, mixed>|null  $pullRequest
+ */
+function isSkipped(?array $pullRequest): bool
+{
+    $labelNames = array_map(strtolower(...), labelNames($pullRequest));
 
-    return $sectionLabels->sectionFor($labelNames);
+    return in_array(SKIP_LABEL, $labelNames, true);
+}
+
+/**
+ * Get the names of the pull request's labels.
+ *
+ * @param  array<string, mixed>|null  $pullRequest
+ * @return list<string>
+ */
+function labelNames(?array $pullRequest): array
+{
+    return array_column($pullRequest['labels'] ?? [], 'name');
 }
 
 $file = input('FILE') ?? './CHANGELOG.md';
@@ -130,6 +188,8 @@ $changelog = ChangelogParser::parse($contents);
 
 if (isset($event['release'])) {
     cutRelease($changelog, $event['release']);
+} elseif (($event['pull_request']['state'] ?? null) === 'open') {
+    checkPullRequest($event['pull_request']);
 } else {
     addEntry($changelog, $event['pull_request'] ?? null);
 }

@@ -1,8 +1,8 @@
 # Changelog Updater
 
-A GitHub Action, and the PHP library behind it, that keeps a changelog in the ["Keep a Changelog" 1.0.0](https://keepachangelog.com/en/1.0.0/) format up to date. When a pull request is merged, it adds the pull request to the changelog. When a release is published, it moves the unreleased changes under a heading for that release. You can [see an example of what this looks like here](https://github.com/claudiodekker/changelog-updater-example).
+A GitHub Action that keeps your `CHANGELOG.md` up to date in the [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) format. Each merged pull request becomes an entry under "Unreleased", and each published release moves those entries under a heading of its own. You can [see an example of what this looks like here](https://github.com/claudiodekker/changelog-updater-example).
 
-## Usage
+## Setup
 
 Create `.github/workflows/changelog.yml` in your repository:
 
@@ -27,7 +27,7 @@ jobs:
       - uses: claudiodekker/changelog-updater@v2
 ```
 
-When a pull request with the `enhancement` label is merged, the action adds it under "Unreleased", then commits and pushes `CHANGELOG.md`:
+When a pull request titled `feat: add dark mode` is merged, the action adds it under "Unreleased", then commits and pushes the changelog:
 
 ```markdown
 ## Unreleased
@@ -37,7 +37,7 @@ When a pull request with the `enhancement` label is merged, the action adds it u
 - Add dark mode ([#42](https://github.com/acme/app/pull/42))
 ```
 
-When you then publish the `v1.4.0` release, the action moves those changes under a heading for it, dated the day it ran:
+When you then publish the `v1.4.0` release, those entries move under a heading for it, dated the day the action ran:
 
 ```markdown
 ## Unreleased
@@ -50,24 +50,23 @@ When you then publish the `v1.4.0` release, the action moves those changes under
 - Add dark mode ([#42](https://github.com/acme/app/pull/42))
 ```
 
-A pull request that is closed without being merged, or that has no label for a changelog section, leaves the changelog as it is.
+## Where an entry goes
 
-### Labels
+A merged pull request's section comes from its labels or its title. A title in the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form, `type(scope)!: description`, is placed by its type. When a label matches too, the label wins:
 
-The first label on the pull request that maps to a section decides where its entry goes:
+| Section    | Labels                                                                       | Title types                                     |
+|------------|------------------------------------------------------------------------------|-------------------------------------------------|
+| Added      | `enhancement`, `feature`                                                     | `feat`                                          |
+| Changed    | `change`, `improvement`, `optimization`, `performance`, `refactor`, `revert` | `perf`, `refactor`, `revert`                    |
+| Deprecated | `deprecation`, `deprecated`                                                  |                                                 |
+| Removed    | `removal`                                                                    |                                                 |
+| Fixed      | `bug`, `bugfix`, `fix`, `patch`                                              | `fix`                                           |
+| Security   | `security`                                                                   |                                                 |
+| No entry   | `skip-changelog`                                                             | `build`, `chore`, `ci`, `docs`, `style`, `test` |
 
-| Section    | Labels                                                    |
-|------------|-----------------------------------------------------------|
-| Added      | `enhancement`, `feature`                                  |
-| Changed    | `change`                                                  |
-| Deprecated | `deprecation`, `deprecated`                               |
-| Fixed      | `bug`, `bugfix`, `fix`, `patch`                           |
-| Optimized  | `improvement`, `optimization`, `performance`, `refactor`  |
-| Removed    | `removal`                                                 |
-| Reverted   | `revert`                                                  |
-| Security   | `security`                                                |
+The entry's text is the title. When the title starts with one of the types in the table, that prefix is removed and the rest starts with a capital letter, whichever of the two placed it. A pull request that is closed without being merged, or that neither its labels nor its title place, leaves the changelog as it is. Sections are written in the order of the table, and any other section, from your own map or already in the file, comes after them in alphabetical order.
 
-To use your own labels, give the action a map, one `label: Section` pair per line. It replaces the map above:
+To use your own labels, give the action a map of `label: Section` pairs, one per line. It replaces the labels in the table, while the title types and `skip-changelog` keep working:
 
 ```yaml
       - uses: claudiodekker/changelog-updater@v2
@@ -77,21 +76,41 @@ To use your own labels, give the action a map, one `label: Section` pair per lin
             type/bug: Fixed
 ```
 
-### Inputs
+## Releases
+
+A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A tag that is not a version, such as `nightly`, fails the step.
+
+The heading is committed after the release is published, so the tagged commit itself still lists those entries under "Unreleased". If the tag must include the finished changelog, add the heading yourself before you create the release, and the action leaves it as it is.
+
+## Requiring a changelog entry
+
+To stop pull requests from merging without a place in the changelog, add the `pull_request` trigger to the same workflow:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, edited, labeled, unlabeled, reopened, synchronize]
+  pull_request_target:
+    types: [closed]
+  release:
+    types: [published]
+```
+
+On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request.
+
+## Configuration
 
 Every input is optional.
 
-| Input            | Default                                       | Description                                                                 |
-|------------------|-----------------------------------------------|-----------------------------------------------------------------------------|
-| `file`           | `./CHANGELOG.md`                              | The changelog file.                                                         |
-| `entry-position` | `bottom`                                      | Where a new entry goes in its section: `top` or `bottom`.                   |
-| `labels`         | The map above                                 | The labels that map to each section.                                        |
-| `prereleases`    | `false`                                       | Whether a published pre-release, such as `v2.0.0-beta.1`, also moves the unreleased changes under its heading. |
-| `commit`         | `true`                                        | Whether the action commits and pushes the changelog. Set it to `false` to leave the change for a later step to commit, such as on a protected branch. |
+| Input            | Default          | Description                                                                 |
+|------------------|------------------|-----------------------------------------------------------------------------|
+| `file`           | `./CHANGELOG.md` | The changelog file.                                                         |
+| `entry-position` | `bottom`         | Where a new entry goes in its section: `top` or `bottom`.                   |
+| `labels`         | The table above  | Your own labels, one `label: Section` pair per line.                        |
+| `prereleases`    | `false`          | Whether a published pre-release also gets a heading.                        |
+| `commit`         | `true`           | Whether the action commits and pushes the changelog. Set it to `false` to commit it in a later step yourself. |
 
-### Protected branches
-
-When your default branch does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead. That step also needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
+On a default branch that does not accept direct pushes, the action's push fails. Set `commit: false`, and open a pull request with the change in a later step instead. That step needs `pull-requests: write` in the job's permissions, and "Allow GitHub Actions to create and approve pull requests" turned on in the repository's Actions settings:
 
 ```yaml
       - uses: claudiodekker/changelog-updater@v2
@@ -103,12 +122,8 @@ When your default branch does not accept direct pushes, the action's push fails.
           title: Update changelog
 ```
 
-### Releases and tags
+## Upgrading from v1
 
-The action commits the release heading after the release is published, so the tagged commit itself still lists those changes under "Unreleased". If the tag must hold the finished changelog, add the heading yourself before you create the release. When the changelog already has a heading for the release's version, the action leaves it as it is. A release whose tag is not a version, such as `nightly`, fails the step.
+Replace your v1 workflow with the one under Setup. The action now reads the pull request and commits the changelog itself, so the shell step that mapped labels to sections, the inputs that passed the pull request through and the commit step all go.
 
-### Upgrading from v1
-
-Replace your v1 workflow with the one above. It maps the labels and reads the pull request for you, so the shell step that mapped labels to sections, the inputs that passed the pull request through and the commit step all go.
-
-Until you do, a v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs are still read, and override the section, text and link the action would otherwise take from the pull request's labels, title and URL. The action now commits and pushes the changelog itself, which leaves your own commit step with nothing to commit. Remove that step, or set `commit: false` to keep it.
+Until you do, a v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs still override what the action would take from the pull request. Your own commit step finds nothing left to commit: remove it, or set `commit: false` to keep it.

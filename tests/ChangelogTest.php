@@ -94,12 +94,6 @@ class ChangelogTest extends TestCase
             "\n".
             "- Added `Illuminate/Cache/CacheManager::setApplication()` ([#46594](https://github.com/laravel/framework/pull/46594))\n".
             "\n".
-            "### Fixed\n".
-            "\n".
-            "- Fix infinite loading on batches list on Horizon ([#46536](https://github.com/laravel/framework/pull/46536))\n".
-            "- Fix whereNull queries with raw expressions for the MySql grammar ([#46538](https://github.com/laravel/framework/pull/46538))\n".
-            "- Fix getDirty method when using AsEnumArrayObject / AsEnumCollection ([#46561](https://github.com/laravel/framework/pull/46561))\n".
-            "\n".
             "### Changed\n".
             "\n".
             "- Skip `Illuminate/Support/Reflector::isParameterBackedEnumWithStringBackingType` for non ReflectionNamedType ([#46511](https://github.com/laravel/framework/pull/46511))\n".
@@ -110,6 +104,12 @@ class ChangelogTest extends TestCase
             "- Stop adding constraints twice on *Many to *One relationships via one() ([#46575](https://github.com/laravel/framework/pull/46575))\n".
             "- allow override of the Builder paginate() total ([#46415](https://github.com/laravel/framework/pull/46415))\n".
             "- Add a possibility to set a custom on_stats function for the Http Facade ([#46569](https://github.com/laravel/framework/pull/46569))\n".
+            "\n".
+            "### Fixed\n".
+            "\n".
+            "- Fix infinite loading on batches list on Horizon ([#46536](https://github.com/laravel/framework/pull/46536))\n".
+            "- Fix whereNull queries with raw expressions for the MySql grammar ([#46538](https://github.com/laravel/framework/pull/46538))\n".
+            "- Fix getDirty method when using AsEnumArrayObject / AsEnumCollection ([#46561](https://github.com/laravel/framework/pull/46561))\n".
             "\n";
 
         $this->assertSame($release1015, (string) $changelog->release('v10.5.0'));
