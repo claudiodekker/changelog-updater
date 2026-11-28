@@ -148,7 +148,7 @@ on:
     types: [published]
 ```
 
-On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request.
+On an open pull request the action changes nothing. It passes when one of its labels is in the table, or in your own `labels` map instead when you give one, or when its title's type is in the table, `No entry` included. Otherwise it fails, naming what it accepts. It runs again whenever the labels or the title change. Then make it required: in your repository's Settings, under Branches, edit the rule for your default branch, turn on "Require status checks to pass before merging", and pick the `changelog` job, which is listed once it has run on a pull request. With rulesets, under Settings, Rules, Rulesets, add a ruleset that targets your default branch, turn on "Require status checks to pass", and add the `changelog` job there instead.
 
 ## Configuration
 
