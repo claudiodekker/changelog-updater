@@ -172,6 +172,24 @@ class ChangelogActionTest extends TestCase
     }
 
     /** @test */
+    public function it_leaves_the_changelog_alone_when_a_pre_release_is_published(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+    }
+
+    /** @test */
+    public function it_marks_a_pre_release_when_pre_releases_are_turned_on(): void
+    {
+        $exitCode = $this->runAction($this->publishedRelease('v1.3.0-beta.1', prerelease: true), ['PRERELEASES' => 'true']);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("## Unreleased\n\n\n## [v1.3.0-beta.1](https://github.com/acme/app/releases/tag/v1.3.0-beta.1) - ", file_get_contents($this->changelog));
+    }
+
+    /** @test */
     public function it_refuses_a_release_that_is_not_a_version(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('nightly'));
@@ -201,16 +219,17 @@ class ChangelogActionTest extends TestCase
     }
 
     /**
-     * Get the event of a published release with the given tag.
+     * Get the event of a published release, or pre-release, with the given tag.
      *
      * @return array<string, mixed>
      */
-    protected function publishedRelease(string $tag): array
+    protected function publishedRelease(string $tag, bool $prerelease = false): array
     {
         return [
             'action' => 'published',
             'release' => [
                 'html_url' => "https://github.com/acme/app/releases/tag/$tag",
+                'prerelease' => $prerelease,
                 'tag_name' => $tag,
             ],
         ];

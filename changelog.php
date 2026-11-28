@@ -68,11 +68,15 @@ function addEntry(Changelog $changelog, ?array $pullRequest): void
 /**
  * Move the changelog's unreleased changes under a heading for the published release.
  *
- * @param  array{tag_name: string, html_url: string}  $release
+ * @param  array{tag_name: string, html_url: string, prerelease: bool}  $release
  */
 function cutRelease(Changelog $changelog, array $release): void
 {
     $version = $release['tag_name'];
+
+    if ($release['prerelease'] && input('PRERELEASES') !== 'true') {
+        finish("Release [$version] is a pre-release, so the changelog is left alone.", 0);
+    }
 
     try {
         $isReleased = $changelog->hasRelease($version);

@@ -86,6 +86,7 @@ Every input is optional.
 | `file`           | `./CHANGELOG.md`                              | The changelog file.                                                         |
 | `entry-position` | `bottom`                                      | Where a new entry goes in its section: `top` or `bottom`.                   |
 | `labels`         | The map above                                 | The labels that map to each section.                                        |
+| `prereleases`    | `false`                                       | Whether a published pre-release, such as `v2.0.0-beta.1`, also moves the unreleased changes under its heading. |
 | `commit`         | `true`                                        | Whether the action commits and pushes the changelog. Set it to `false` to leave the change for a later step to commit, such as on a protected branch. |
 
 ### Protected branches

@@ -24,6 +24,10 @@ inputs:
   labels:
     required: false
     description: 'A map of pull request labels to changelog sections, one "label: Section" pair per line, replacing the default map'
+  prereleases:
+    required: false
+    default: 'false'
+    description: 'Whether a published pre-release also moves the unreleased changes under its heading'
   commit:
     required: false
     default: 'true'
@@ -48,6 +52,7 @@ runs:
         INPUT_ENTRY_LINK: ${{ inputs.entry-link }}
         INPUT_ENTRY_POSITION: ${{ inputs.entry-position }}
         INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_PRERELEASES: ${{ inputs.prereleases }}
 
     - name: Commit the changelog
       if: inputs.commit == 'true'
