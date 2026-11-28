@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+
+## [v1.3.0](https://github.com/claudiodekker/changelog-updater/compare/v1.2.0...v1.3.0) - 2026-11-28
+
 ### Added
 
-- feat(action): add entry-position input to add entries to the top ([#12](https://github.com/claudiodekker/changelog-updater/pull/12))
+- Add `entry-position` input to add new entries to the top of their section ([#12](https://github.com/claudiodekker/changelog-updater/pull/12))
 
 
 ## [v1.2.0](https://github.com/claudiodekker/changelog-updater/compare/v1.1.0...v1.2.0) - 2025-08-12
