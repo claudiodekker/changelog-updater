@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+
+## [v2.2.1](https://github.com/claudiodekker/changelog-updater/compare/v2.2.0...v2.2.1) - 2026-11-29
+
 ### Fixed
 
 - Keep an entry's text intact when it holds a bracket before its link ([#37](https://github.com/claudiodekker/changelog-updater/pull/37))
