@@ -129,7 +129,21 @@ class ChangelogParser
         $title = $this->parseTitle($chunk);
         $description = $this->toParagraph($chunk);
 
+        if ($this->isOutdatedDefaultDescription($description)) {
+            return [$title, null];
+        }
+
         return [$title, $description];
+    }
+
+    /**
+     * Determine if the description is word for word a default description from an earlier version, so it takes the current default.
+     */
+    protected function isOutdatedDefaultDescription(string $description): bool
+    {
+        return $description === "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\n".
+            'and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).';
     }
 
     /**

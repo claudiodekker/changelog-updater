@@ -182,3 +182,5 @@ Every input is optional.
 Replace your v1 workflow with the one under Setup. The action now reads the pull request and commits the changelog itself, so the shell step that mapped labels to sections, the inputs that passed the pull request through and the commit step all go.
 
 Until you do, a v1 workflow keeps working. Its `section`, `entry-text` and `entry-link` inputs still override what the action would take from the pull request. Your own commit step finds nothing left to commit: remove it, or set `commit: false` to keep it.
+
+A changelog that still opens with the description v1 wrote, word for word, links Keep a Changelog 1.1.0 instead of 1.0.0 after the next run. A description you edited stays as you wrote it.
