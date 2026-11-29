@@ -69,6 +69,16 @@ class ChangelogParserTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_an_entry_that_holds_a_bracket_inside_parentheses_before_its_link(): void
+    {
+        $contents = "# Changelog\n\n## Unreleased\n\n### Added\n\n- Both cover `src` by default, such as `new NoMixedTypes(['app/Billing'])`. ([#8](https://github.com/claudiodekker/laravel-guardrails/pull/8))\n";
+
+        $changelog = ChangelogParser::parse($contents);
+
+        $this->assertSame($contents, (string) $changelog);
+    }
+
+    #[Test]
     public function it_joins_the_section_headings_of_a_release_that_differ_only_in_case(): void
     {
         $changelog = ChangelogParser::parse("# Changelog\n\n## Unreleased\n\n### added\n\n- First entry\n\n### Added\n\n- Second entry\n");
