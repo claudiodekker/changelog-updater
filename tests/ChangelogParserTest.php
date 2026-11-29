@@ -62,6 +62,47 @@ class ChangelogParserTest extends TestCase
     }
 
     #[Test]
+    public function it_updates_the_keep_a_changelog_1_0_0_default_description_to_the_current_one(): void
+    {
+        $changelog = ChangelogParser::parse(
+            "# Changelog\n\n".
+            "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## Unreleased\n\n".
+            "### Fixed\n\n".
+            "- First fix\n",
+        );
+
+        $this->assertSame(
+            "# Changelog\n\n".
+            "All notable changes to this project will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## Unreleased\n\n".
+            "### Fixed\n\n".
+            "- First fix\n",
+            (string) $changelog,
+        );
+    }
+
+    #[Test]
+    public function it_keeps_an_edited_description_that_links_keep_a_changelog_1_0_0(): void
+    {
+        $contents = "# Changelog\n\n".
+            "All notable changes to Acme will be documented in this file.\n\n".
+            "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\n".
+            "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n".
+            "## Unreleased\n\n".
+            "### Fixed\n\n".
+            "- First fix\n";
+
+        $changelog = ChangelogParser::parse($contents);
+
+        $this->assertSame($contents, (string) $changelog);
+    }
+
+    #[Test]
     public function it_keeps_a_section_heading_without_entries(): void
     {
         $contents = "# Changelog\n\n## Unreleased\n\n### Added\n\n### Fixed\n\n- New fix\n\n\n## v1.0.0 - 2025-01-01\n\n### Removed\n\n### Security\n";
