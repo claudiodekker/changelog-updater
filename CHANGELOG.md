@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+
+## [v2.2.3](https://github.com/claudiodekker/changelog-updater/compare/v2.2.2...v2.2.3) - 2026-11-29
+
 ### Fixed
 
 - Update the Keep a Changelog 1.0.0 default description to 1.1.0 ([#39](https://github.com/claudiodekker/changelog-updater/pull/39))
