@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- Keep earlier copies of an entry's link in its text ([#38](https://github.com/claudiodekker/changelog-updater/pull/38))
+
 
 ## [v2.2.1](https://github.com/claudiodekker/changelog-updater/compare/v2.2.0...v2.2.1) - 2026-11-29
 
