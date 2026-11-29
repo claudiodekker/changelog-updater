@@ -203,7 +203,7 @@ class ChangelogParser
         $entry = $this->toParagraph($chunk);
         $anchor = null;
 
-        preg_match('/\(\[(.*?)\]\((.*?)\)\)$/', $entry, $link);
+        preg_match('/\(\[([^\]]*)\]\(([^)\s]*)\)\)$/', $entry, $link);
         if ($link) {
             $entry = Str::replace($link[0], '', $entry);
             $anchor = Anchor::make($link[2], $link[1]);
