@@ -3,6 +3,9 @@
 namespace ClaudioDekker\ChangelogUpdater\Tests;
 
 use ClaudioDekker\ChangelogUpdater\ChangelogParser;
+use ClaudioDekker\ChangelogUpdater\Components\Anchor;
+use ClaudioDekker\ChangelogUpdater\Components\Entry;
+use ClaudioDekker\ChangelogUpdater\Components\Section;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -76,6 +79,19 @@ class ChangelogParserTest extends TestCase
         $changelog = ChangelogParser::parse($contents);
 
         $this->assertSame($contents, (string) $changelog);
+    }
+
+    #[Test]
+    public function it_keeps_an_earlier_copy_of_an_entrys_link_in_its_text(): void
+    {
+        $contents = "# Changelog\n\n## Unreleased\n\n### Fixed\n\n- Revert ([#8](https://example.com/pull/8)) ([#8](https://example.com/pull/8))\n";
+        $link = Anchor::make('https://example.com/pull/8', '#8');
+        $entry = Entry::make('Revert ([#8](https://example.com/pull/8))', $link);
+
+        $changelog = ChangelogParser::parse($contents);
+
+        $this->assertSame($contents, (string) $changelog);
+        $this->assertEquals(Section::make('Fixed')->addEntry($entry), $changelog->unreleased()->section('Fixed'));
     }
 
     #[Test]

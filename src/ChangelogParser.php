@@ -205,7 +205,7 @@ class ChangelogParser
 
         preg_match('/\(\[([^\]]*)\]\(([^)\s]*)\)\)$/', $entry, $link);
         if ($link) {
-            $entry = Str::replace($link[0], '', $entry);
+            $entry = Str::beforeLast($entry, $link[0]);
             $anchor = Anchor::make($link[2], $link[1]);
         }
 
