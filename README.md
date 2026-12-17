@@ -27,6 +27,8 @@ jobs:
       - uses: claudiodekker/changelog-updater@v2
 ```
 
+Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it, and each merge's run then fails at startup without adding an entry. In a public repository, open Settings → Actions → Policies, add a policy with a rule that allows the `pull_request_target` event, and target it at `.github/workflows/changelog.yml` only. This workflow is safe to allow: it checks out your default branch and reads only the pull request's title and labels, so no code from the pull request runs with your repository's token.
+
 When a pull request titled `feat: add dark mode` is merged, the action adds it under "Unreleased", then commits and pushes the changelog:
 
 ```markdown
