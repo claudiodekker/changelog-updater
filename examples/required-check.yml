@@ -16,10 +16,10 @@
 #    through, so keep this one the only one. A classic branch protection rule
 #    cannot let a deploy key through, so if one requires the check or blocks
 #    pushes to your default branch, move those settings into the ruleset.
-# 4. In a public repository, under Settings → Actions → Policies, add a policy
-#    that allows the `pull_request_target` event for this file. GitHub blocks
-#    that event in public repositories by default, so without it no entry is
-#    added after a merge.
+# 4. In a public repository, add the policy in `examples/changelog-policy.json`,
+#    as the README's Setup section shows. GitHub blocks `pull_request_target`
+#    in public repositories by default, so without it no entry is added after
+#    a merge.
 
 name: Changelog
 

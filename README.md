@@ -27,7 +27,14 @@ jobs:
       - uses: claudiodekker/changelog-updater@v2
 ```
 
-Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it, and each merge's run then fails at startup without adding an entry. In a public repository, open Settings → Actions → Policies, add a policy with a rule that allows the `pull_request_target` event, and target it at `.github/workflows/changelog.yml` only. This workflow is safe to allow: it checks out your default branch and reads only the pull request's title and labels, so no code from the pull request runs with your repository's token.
+Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it, and each merge's run then fails at startup without adding an entry. In a public repository, add [`examples/changelog-policy.json`](examples/changelog-policy.json), a policy that allows this workflow's events for `.github/workflows/changelog.yml` only, with one command:
+
+```shell
+curl -sL https://raw.githubusercontent.com/claudiodekker/changelog-updater/master/examples/changelog-policy.json \
+  | gh api -X POST repos/OWNER/REPO/actions/policies --input -
+```
+
+Replace `OWNER/REPO` with your repository. To add it by hand instead, open Settings → Actions → Policies, target `.github/workflows/changelog.yml`, and tick "Restrict events" with `pull_request`, `pull_request_target` and `release`. This workflow is safe to allow: it checks out your default branch and reads only the pull request's title and labels, so no code from the pull request runs with your repository's token.
 
 When a pull request titled `feat: add dark mode` is merged, the action adds it under "Unreleased", then commits and pushes the changelog:
 
