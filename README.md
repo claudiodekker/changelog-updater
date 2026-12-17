@@ -27,14 +27,7 @@ jobs:
       - uses: claudiodekker/changelog-updater@v2
 ```
 
-Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories unless an Actions policy allows it, and each merge's run then fails at startup without adding an entry. In a public repository, add [`examples/changelog-policy.json`](examples/changelog-policy.json), a policy that allows this workflow's events for `.github/workflows/changelog.yml` only, with one command:
-
-```shell
-curl -sL https://raw.githubusercontent.com/claudiodekker/changelog-updater/master/examples/changelog-policy.json \
-  | gh api -X POST repos/OWNER/REPO/actions/policies --input -
-```
-
-Replace `OWNER/REPO` with your repository. To add it by hand instead, open Settings → Actions → Policies, target `.github/workflows/changelog.yml`, and tick "Restrict events" with `pull_request`, `pull_request_target` and `release`. This workflow is safe to allow: it checks out your default branch and reads only the pull request's title and labels, so no code from the pull request runs with your repository's token.
+In a public repository, also add the policy under [Public repositories](#public-repositories), or the workflow cannot run after a merge.
 
 When a pull request titled `feat: add dark mode` is merged, the action adds it under "Unreleased", then commits and pushes the changelog:
 
@@ -173,6 +166,24 @@ A ruleset that requires this check, or a branch that takes no direct pushes, als
             branch: changelog
             title: "chore: update changelog"
   ```
+
+## Public repositories
+
+GitHub blocks the `pull_request_target` event in public repositories unless an Actions policy allows it. Without one, the run after each merge fails at startup and adds no entry. The changelog workflow is safe to allow, because it checks out your default branch and reads only the pull request's title and labels, so no code from the pull request runs.
+
+To allow it, open your repository's Settings → Actions → Policies and add a policy that:
+
+- targets `.github/workflows/changelog.yml`, and no other workflow;
+- ticks "Restrict events" and allows `pull_request`, `pull_request_target` and `release`.
+
+Or create the same policy from [`examples/changelog-policy.json`](examples/changelog-policy.json) with the GitHub CLI, from your repository's folder:
+
+```shell
+curl -sL https://raw.githubusercontent.com/claudiodekker/changelog-updater/master/examples/changelog-policy.json \
+  | gh api -X POST 'repos/{owner}/{repo}/actions/policies' --input -
+```
+
+The policy allows only the events it lists, so when you make the workflow start on another event, add that event to the policy too.
 
 ## Configuration
 
