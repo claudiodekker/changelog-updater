@@ -17,9 +17,9 @@
 #    cannot let a deploy key through, so if one requires the check or blocks
 #    pushes to your default branch, move those settings into the ruleset.
 # 4. In a public repository, add the policy in `examples/changelog-policy.json`,
-#    as the README's Setup section shows. GitHub blocks `pull_request_target`
-#    in public repositories by default, so without it no entry is added after
-#    a merge.
+#    as the README's "Public repositories" section shows. GitHub blocks
+#    `pull_request_target` in public repositories by default, so without it no
+#    entry is added after a merge.
 
 name: Changelog
 
