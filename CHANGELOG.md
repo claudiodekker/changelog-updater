@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- Add the heading when a pre-release becomes a full release ([#44](https://github.com/claudiodekker/changelog-updater/pull/44))
+
 
 ## [v2.2.3](https://github.com/claudiodekker/changelog-updater/compare/v2.2.2...v2.2.3) - 2026-11-29
 
