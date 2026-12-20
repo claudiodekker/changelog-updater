@@ -29,7 +29,10 @@ on:
   pull_request_target:
     types: [closed]
   release:
-    types: [published]
+    types: [published, released]
+
+concurrency:
+  group: changelog-${{ github.event.release.tag_name || github.run_id }}
 
 jobs:
   changelog:

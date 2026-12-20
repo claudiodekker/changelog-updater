@@ -15,6 +15,10 @@ on:
   release:
     types:
       - published
+      - released
+
+concurrency:
+  group: changelog-${{ github.event.release.tag_name || github.run_id }}
 
 jobs:
   update-changelog:
