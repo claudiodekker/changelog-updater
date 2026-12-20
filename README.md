@@ -13,7 +13,10 @@ on:
   pull_request_target:
     types: [closed]
   release:
-    types: [published]
+    types: [published, released]
+
+concurrency:
+  group: changelog-${{ github.event.release.tag_name || github.run_id }}
 
 jobs:
   changelog:
@@ -84,7 +87,9 @@ To use your own labels, give the action a map of `label: Section` pairs, one per
 
 ## Releases
 
-A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. A release whose version is lower than the highest version among the changelog's headings, such as `v1.2.5` published from a maintenance branch after `v2.0.0`, also leaves it alone, so the entries under "Unreleased" stay for the next release on the default branch. That holds when an earlier backport heads the file too, and headings that are not versions, such as `Nightly`, are left out of the comparison. A tag that is not a version, such as `nightly`, fails the step.
+A published release moves the entries under "Unreleased" into a heading for its tag, linked to the release's page. A pre-release, such as `v2.0.0-beta.1`, leaves the changelog alone unless you set `prereleases: true`. When you later mark that pre-release as a full release, its heading is added then, dated the day the release was published, unless it already has one. A release whose version is lower than the highest version among the changelog's headings, such as `v1.2.5` published from a maintenance branch after `v2.0.0`, also leaves it alone, so the entries under "Unreleased" stay for the next release on the default branch. That holds when an earlier backport heads the file too, and headings that are not versions, such as `Nightly`, are left out of the comparison. A tag that is not a version, such as `nightly`, fails the step.
+
+GitHub reports a full release as both `published` and `released`, so it starts the workflow twice. The `concurrency` setting makes the second run wait for the first, find the heading and change nothing. GitHub reads the workflow from the release's tag, so a tag made before you added `released` does not start it.
 
 A changelog that links its version headings through link references at the end of the file, as the [Keep a Changelog example](https://keepachangelog.com/en/1.1.0/) does, keeps them. The new heading links through a new reference instead, and the version is written the way the headings before it write theirs, with or without a leading `v`. When `[unreleased]` compares the previous tag with `HEAD`, the new reference compares the previous tag with the new one, and `[unreleased]` moves on to the new tag. Publishing `v1.4.0` turns this:
 
@@ -147,7 +152,7 @@ on:
   pull_request_target:
     types: [closed]
   release:
-    types: [published]
+    types: [published, released]
 ```
 
 A pull request passes when a label or its title's type is in the table above, and fails otherwise.

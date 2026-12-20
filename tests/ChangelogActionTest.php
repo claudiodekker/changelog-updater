@@ -595,6 +595,53 @@ class ChangelogActionTest extends TestCase
     }
 
     #[Test]
+    public function it_marks_the_unreleased_changes_as_released_when_a_pre_release_becomes_a_full_release(): void
+    {
+        $publishedAt = '2026-12-01T10:00:00Z';
+
+        $this->runAction($this->publishedRelease('v2.0.0', prerelease: true, publishedAt: $publishedAt));
+        $this->assertSame(static::CHANGELOG, file_get_contents($this->changelog));
+
+        $exitCode = $this->runAction($this->fullRelease('v2.0.0', $publishedAt));
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(
+            "# Changelog\n\n## Unreleased\n\n\n## [v2.0.0](https://github.com/acme/app/releases/tag/v2.0.0) - 2026-12-01\n\n### Added\n\n- Existing entry\n\n\n## v1.2.0 - 2025-08-12\n\n### Fixed\n\n- Old fix\n",
+            file_get_contents($this->changelog),
+        );
+    }
+
+    #[Test]
+    #[DataProvider('releasesThatAlreadyHaveTheirHeading')]
+    public function it_adds_no_second_heading_when_a_release_that_has_one_is_reported_as_a_full_release(bool $prerelease, string $prereleases): void
+    {
+        $publishedAt = '2026-12-01T10:00:00Z';
+        $inputs = ['PRERELEASES' => $prereleases];
+
+        $this->runAction($this->publishedRelease('v2.0.0', $prerelease, $publishedAt), $inputs);
+
+        $changelog = file_get_contents($this->changelog);
+        $this->assertSame(1, substr_count($changelog, '## [v2.0.0]'));
+
+        $exitCode = $this->runAction($this->fullRelease('v2.0.0', $publishedAt), $inputs);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame($changelog, file_get_contents($this->changelog));
+        $this->assertSame('The changelog already holds release [v2.0.0], so it is left alone.', $this->output);
+    }
+
+    /**
+     * Get the releases that get their heading when they are published, with the [prereleases] input that allows it.
+     */
+    public static function releasesThatAlreadyHaveTheirHeading(): array
+    {
+        return [
+            'a full release published directly' => [false, 'false'],
+            'a pre-release with pre-releases turned on' => [true, 'true'],
+        ];
+    }
+
+    #[Test]
     public function it_refuses_a_release_that_is_not_a_version(): void
     {
         $exitCode = $this->runAction($this->publishedRelease('nightly'));
@@ -659,6 +706,19 @@ class ChangelogActionTest extends TestCase
         if ($publishedAt) {
             $event['release']['published_at'] = $publishedAt;
         }
+
+        return $event;
+    }
+
+    /**
+     * Get the event of a release that went live as, or was changed to, a full release.
+     *
+     * @return array<string, mixed>
+     */
+    protected function fullRelease(string $tag, string $publishedAt): array
+    {
+        $event = $this->publishedRelease($tag, publishedAt: $publishedAt);
+        $event['action'] = 'released';
 
         return $event;
     }
